@@ -1,18 +1,22 @@
 'use client';
 
 import { useState } from "react";
+import { ArrowRightIcon, LockIcon, LockOpenIcon } from "@phosphor-icons/react";
 
 import FieldInput from "./field-input";
 import NumberInput from "./number-input";
 import { Button } from "../../ui/button";
 import { Field, FieldGroup, FieldLabel, FieldDescription } from "../../ui/field";
-import { ArrowRightIcon } from "@phosphor-icons/react";
+import LogInButton from "./log-in-button";
+import SwitchButton from "../switches/switch-text";
+import { cn } from "@/lib/utils";
 
 export default function SignUpForm() {
   const [name, setName] = useState<string>('');
   const [passcode, setPasscode] = useState<number[]>([]);
   const [isNameInvalid, setIsNameInvalid] = useState<boolean>(false);
-  const [isSignedUp, setisSignedUp] = useState<boolean>(false);
+  const [isPrivate, setIsPrivate] = useState<boolean>(false);
+  const [isSignedUp, setIsSignedUp] = useState<boolean>(false);
   // TODO: connect backend to save name and passcode, and handle errors
 
   const handleNameChange = (value: string) => {
@@ -32,8 +36,12 @@ export default function SignUpForm() {
     setPasscode(newPasscode);
   }
 
+  const handlePrivacyChange = () => {
+    setIsPrivate(prev => !prev)
+  }
+
   return (
-    <FieldGroup className="flex flex-col gap-8 mx-auto w-md">
+    <FieldGroup className={cn("flex flex-col mx-auto w-md", isSignedUp ? "gap-4" : 'gap-8')}>
       <FieldInput
         isInvalid={isNameInvalid}
         id="name"
@@ -42,36 +50,53 @@ export default function SignUpForm() {
         label={isSignedUp ? "Enter your scrapbook name." : "Create a name for your scrapbook."}
         placeholder="for-u-and-i"
         description={isSignedUp ? undefined : "No spaces, just dashes. And only numbers and letters please."}
-        errorMessage="You hate me. Refer to above."
+        errorMessage="No spaces, just dashes. And only numbers and letters please."
       />
       {
         !isSignedUp && (
-          <Field className="flex flex-col gap-4">
-            <FieldLabel htmlFor="passcode">Create a passcode.</FieldLabel>
-            <div className="flex gap-4">
-              {
-                [0, 1, 2, 3].map((index) => (
-                  <NumberInput
-                    key={index}
-                    id={`passcode-${index}`}
-                    value={passcode[index] || 0}
-                    onChange={(value) => handlePasscodeChange(index, value)}
-                  />
-                ))
-              }
-            </div>
-            <FieldDescription>
-              A combination lock to guard your secrets.
-            </FieldDescription>
-          </Field>
+          <>
+            <Field>
+              <SwitchButton
+                labels={[
+                  <LockOpenIcon size={18} key="unlocked" />,
+                  <LockIcon size={18} key="locked" />
+                ]}
+                onChange={handlePrivacyChange}
+              />
+            </Field>
+            {
+              isPrivate && (
+              <Field className="flex flex-col gap-4">
+                <FieldLabel htmlFor="passcode">Create a passcode.</FieldLabel>
+                <div className="flex gap-4">
+                  {
+                    [0, 1, 2, 3].map((index) => (
+                      <NumberInput
+                        key={index}
+                        id={`passcode-${index}`}
+                        value={passcode[index] || 0}
+                        onChange={(value) => handlePasscodeChange(index, value)}
+                      />
+                    ))
+                  }
+                </div>
+                <FieldDescription>
+                  A combination lock to guard your secrets.
+                </FieldDescription>
+              </Field>
+              )
+            }
+          </>
         )
       }
       <Field>
         <Button
-          disabled={isNameInvalid || name.length === 0 || (!isSignedUp && passcode.length < 4)}
-          variant="outline"
-          className="w-full"
+          variant="link"
+          className="w-full no-underline hover:underline text-foreground hover:text-foreground justify-start p-0"
           onClick={() => {
+            if (isNameInvalid || name.length === 0) {
+              alert('Please fill out the name')
+            }
             const passcodeString = passcode.join('');
             console.log(`Name: ${name}, Passcode: ${passcodeString}`);
             // TODO: send name and passcode to backend for processing
@@ -83,9 +108,10 @@ export default function SignUpForm() {
           Enter your scrapbook
           <ArrowRightIcon />
         </Button>
-        <Button onClick={() => setisSignedUp(prev => !prev)} variant="link">
-          {isSignedUp ? "Create a new scrapbook." : "Already have a scrapbook?"}
-        </Button>
+        <LogInButton
+          isSignedUp={isSignedUp}
+          onClick={() => setIsSignedUp((current) => !current)}
+        />
       </Field>
     </FieldGroup>
   );

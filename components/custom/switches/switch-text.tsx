@@ -1,25 +1,25 @@
 'use client';
 
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactElement } from "react";
 import { useState } from "react";
 import { Switch } from "../../ui/switch";
 import { Label } from "../../ui/label";
 import { cn } from "@/lib/utils";
 
-type SwitchTextProps = Pick<ComponentProps<typeof Switch>, "defaultChecked"> & {
-  choices: string[];
-  onChange?: (selected: string) => void;
+type SwitchButtonProps = Pick<ComponentProps<typeof Switch>, "defaultChecked"> & {
+  labels: ReactElement[] | string[];
+  onChange?: (checked: boolean) => void;
   wrapperClassName?: string;
 };
 
-const SwitchText =({choices, defaultChecked, onChange, wrapperClassName}: SwitchTextProps) => {
-  const [selected, setSelected] = useState<string>(defaultChecked ? choices[1] : choices[0]);
+const SwitchButton =({labels, defaultChecked, onChange, wrapperClassName}: SwitchButtonProps) => {
+  const [selected, setSelected] = useState<string | ReactElement>(defaultChecked ? labels[1] : labels[0]);
 
   const handleChange = (checked: boolean) => {
-    const newSelected = checked ? choices[1] : choices[0];
+    const newSelected = checked ? labels[1] : labels[0];
     setSelected(newSelected);
     if (onChange) {
-      onChange(newSelected);
+      onChange(checked)
     }
   };
   return (
@@ -34,4 +34,4 @@ const SwitchText =({choices, defaultChecked, onChange, wrapperClassName}: Switch
   )
 }
 
-export default SwitchText;
+export default SwitchButton;

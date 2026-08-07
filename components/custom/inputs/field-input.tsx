@@ -46,8 +46,7 @@ const FieldInput = ({
         required={required}
         onChange={handleChange}
       />
-      <FieldDescription>{description}</FieldDescription>
-      {isInvalid && <FieldError>{errorMessage}</FieldError>}
+      {isInvalid ? <FieldError>{errorMessage}</FieldError> : <FieldDescription>{description}</FieldDescription>}
     </Field>
   )
 }
