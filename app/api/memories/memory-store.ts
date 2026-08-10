@@ -31,6 +31,7 @@ export type SavedMemory = MemoryRequest & {
 
 const dataDirectory = path.join(process.cwd(), "data");
 const memoriesFilePath = path.join(dataDirectory, "memories.json");
+const descriptionMaxLength = 250;
 
 export async function readMemories() {
   try {
@@ -53,6 +54,10 @@ export async function writeMemories(memories: SavedMemory[]) {
 export function validateMemory(body: MemoryRequest) {
   if (!body.place?.trim()) {
     return "Place is required.";
+  }
+
+  if (body.description.length > descriptionMaxLength) {
+    return `Description must be ${descriptionMaxLength} characters or fewer.`;
   }
 
   if (

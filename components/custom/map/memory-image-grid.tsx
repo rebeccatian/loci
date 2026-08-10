@@ -15,15 +15,15 @@ function MemoryImageGrid({ attachments }: MemoryImageGridProps) {
   }
 
   return (
-    <div className="grid grid-cols-3 grid-rows-2 gap-2">
+    <div className="grid grid-cols-3 gap-1.5 p-1.5">
       {attachments.slice(0, 6).map((attachment) => (
-        <div key={attachment.id} className="relative aspect-square max-h-44 overflow-hidden border bg-muted">
+        <div key={attachment.id} className="group relative aspect-square overflow-hidden bg-muted">
           <Image
             src={attachment.dataUrl}
             alt=""
             fill
             sizes="(min-width: 768px) 200px, 30vw"
-            className="object-cover"
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
             unoptimized
           />
         </div>

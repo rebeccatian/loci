@@ -13,6 +13,7 @@ export default function ShareLinkButton() {
 
     toastManager.add({
       title: "Link copied successfully",
+      timeout: 3000,
       type: "success",
     });
   };

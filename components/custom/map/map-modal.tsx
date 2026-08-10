@@ -25,6 +25,7 @@ interface MapModalProps {
 }
 
 type FormSubmitHandler = NonNullable<ComponentProps<"form">["onSubmit"]>;
+const descriptionMaxLength = 250;
 
 async function serializeAttachment(attachment: EditableAttachment) {
   const { file } = attachment;
@@ -61,6 +62,7 @@ const MapModal = ({ apiKey, variant, memory, onClose }: MapModalProps) => {
   const [location, setLocation] = useState<MemoryLocation | null>(currentMemory?.location ?? null);
   const [isPlaceValid, setIsPlaceValid] = useState(Boolean(currentMemory?.location));
   const [attachments, setAttachments] = useState<EditableAttachment[]>(currentMemory?.attachments ?? []);
+  const [descriptionLength, setDescriptionLength] = useState(currentMemory?.description.length ?? 0);
   const [submitError, setSubmitError] = useState("");
   const [uploadResetKey, setUploadResetKey] = useState(0);
   const [formResetKey, setFormResetKey] = useState(0);
@@ -107,6 +109,7 @@ const MapModal = ({ apiKey, variant, memory, onClose }: MapModalProps) => {
       } else {
         setAttachments([]);
         setPlace("");
+        setDescriptionLength(0);
         setUploadResetKey((currentKey) => currentKey + 1);
         setFormResetKey((currentKey) => currentKey + 1);
         setLocation(null);
@@ -161,13 +164,20 @@ const MapModal = ({ apiKey, variant, memory, onClose }: MapModalProps) => {
             required
           />
           <Field>
-            <FieldLabel>Short description of what, why, when, & how</FieldLabel>
+            <div className="flex items-center justify-between gap-4">
+              <FieldLabel>Short description of what, why, when, & how</FieldLabel>
+              <span className="text-xs text-muted-foreground">
+                {descriptionLength}/{descriptionMaxLength}
+              </span>
+            </div>
             <Textarea
               key={`description-${formResetKey}-${currentMemory?.id ?? "new"}`}
               ref={descriptionRef}
               className="border border-accent px-4"
+              maxLength={descriptionMaxLength}
               placeholder="Where we saw the most beautiful sunrise.."
               defaultValue={currentMemory?.description ?? ""}
+              onInput={(event) => setDescriptionLength(event.currentTarget.value.length)}
             />
           </Field>
           <Field>

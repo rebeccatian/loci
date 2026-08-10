@@ -9,10 +9,10 @@ export default function MainMapDisplay() {
   return (
     <main className="px-6 pb-6 flex flex-col gap-4">
       <MemoriesProvider>
+        <GoogleMapDisplay apiKey={googleMapsApiKey} isFirstEntry={data.length ? false : true}/>
         <div className="flex justify-end">
           <ShareLinkButton />
         </div>
-        <GoogleMapDisplay apiKey={googleMapsApiKey} isFirstEntry={data.length ? false : true}/>
       </MemoriesProvider>
     </main>
   )
