@@ -30,6 +30,16 @@ type PlaceAutocompleteInputProps = {
 };
 
 const hasLetterOrNumber = /[\p{L}\p{N}]/u;
+const placeFields = ["id", "displayName", "formattedAddress", "location"];
+
+type PlaceAutocompleteCallbacks = Pick<
+  PlaceAutocompleteInputProps,
+  "onChange" | "onPlaceSelect" | "onValidChange"
+>;
+
+function getInputValue(event: Event) {
+  return (event.target as GooglePlaceAutocompleteElement).value ?? "";
+}
 
 export default function PlaceAutocompleteInput({
   apiKey,
@@ -44,24 +54,28 @@ export default function PlaceAutocompleteInput({
   required,
 }: PlaceAutocompleteInputProps) {
   const autocompleteContainerRef = useRef<HTMLDivElement>(null);
-  const onChangeRef = useRef(onChange);
-  const onPlaceSelectRef = useRef(onPlaceSelect);
-  const onValidChangeRef = useRef(onValidChange);
   const initialValueRef = useRef(initialValue);
-  const lastValidValueRef = useRef(initialValue);
-  const selectedPlaceIdRef = useRef<string | undefined>(undefined);
+  const callbacksRef = useRef<PlaceAutocompleteCallbacks>({
+    onChange,
+    onPlaceSelect,
+    onValidChange,
+  });
   const [error, setError] = useState<string | undefined>();
   const visibleError = apiKey ? error : "Google Maps API key is missing.";
 
   useEffect(() => {
-    onChangeRef.current = onChange;
-    onPlaceSelectRef.current = onPlaceSelect;
-    onValidChangeRef.current = onValidChange;
+    callbacksRef.current = {
+      onChange,
+      onPlaceSelect,
+      onValidChange,
+    };
   }, [onChange, onPlaceSelect, onValidChange]);
 
   useEffect(() => {
     let autocompleteElement: GooglePlaceAutocompleteElement | undefined;
     let isMounted = true;
+    let lastValidValue = initialValueRef.current;
+    let selectedPlaceId = initialValueRef.current ? "initial" : undefined;
 
     if (!apiKey || !autocompleteContainerRef.current) {
       return;
@@ -85,14 +99,14 @@ export default function PlaceAutocompleteInput({
         element.style.colorScheme = "dark";
 
         const handleInput: EventListener = (event) => {
-          const nextValue = (event.target as GooglePlaceAutocompleteElement).value ?? "";
-          onChangeRef.current(nextValue);
+          const nextValue = getInputValue(event);
+          callbacksRef.current.onChange(nextValue);
 
-          if (nextValue === lastValidValueRef.current) {
-            onValidChangeRef.current?.(true);
+          if (nextValue === lastValidValue) {
+            callbacksRef.current.onValidChange?.(true);
           } else {
-            selectedPlaceIdRef.current = undefined;
-            onValidChangeRef.current?.(false);
+            selectedPlaceId = undefined;
+            callbacksRef.current.onValidChange?.(false);
           }
 
           if (nextValue.trim() && !hasLetterOrNumber.test(nextValue)) {
@@ -103,8 +117,8 @@ export default function PlaceAutocompleteInput({
         };
 
         const handleBlur: EventListener = (event) => {
-          const nextValue = (event.target as GooglePlaceAutocompleteElement).value ?? "";
-          onChangeRef.current(nextValue);
+          const nextValue = getInputValue(event);
+          callbacksRef.current.onChange(nextValue);
 
           if (!nextValue.trim()) {
             setError(required ? "Choose a location from the Google Maps suggestions." : undefined);
@@ -116,9 +130,9 @@ export default function PlaceAutocompleteInput({
             return;
           }
 
-          if (!selectedPlaceIdRef.current && nextValue !== lastValidValueRef.current) {
+          if (!selectedPlaceId && nextValue !== lastValidValue) {
             setError("Choose a valid location from the Google Maps suggestions.");
-            onValidChangeRef.current?.(false);
+            callbacksRef.current.onValidChange?.(false);
           }
         };
 
@@ -127,22 +141,22 @@ export default function PlaceAutocompleteInput({
           const place = placePrediction.toPlace();
 
           await place.fetchFields({
-            fields: ["id", "displayName", "formattedAddress", "location"],
+            fields: placeFields,
           });
 
           if (!place.id || !place.location) {
-            selectedPlaceIdRef.current = undefined;
-            onValidChangeRef.current?.(false);
+            selectedPlaceId = undefined;
+            callbacksRef.current.onValidChange?.(false);
             setError("Choose a valid location from the Google Maps suggestions.");
             return;
           }
 
           const placeLabel = place.formattedAddress ?? place.displayName ?? "";
           element.value = placeLabel;
-          selectedPlaceIdRef.current = place.id;
-          lastValidValueRef.current = placeLabel;
-          onChangeRef.current(placeLabel);
-          onPlaceSelectRef.current?.({
+          selectedPlaceId = place.id;
+          lastValidValue = placeLabel;
+          callbacksRef.current.onChange(placeLabel);
+          callbacksRef.current.onPlaceSelect?.({
             label: placeLabel,
             placeId: place.id,
             location: {
@@ -150,7 +164,7 @@ export default function PlaceAutocompleteInput({
               lng: place.location.lng(),
             },
           });
-          onValidChangeRef.current?.(true);
+          callbacksRef.current.onValidChange?.(true);
           setError(undefined);
         };
 
@@ -160,7 +174,7 @@ export default function PlaceAutocompleteInput({
         autocompleteContainerRef.current.replaceChildren(element);
 
         if (initialValueRef.current) {
-          onValidChangeRef.current?.(true);
+          callbacksRef.current.onValidChange?.(true);
         }
 
         if (autoFocus) {
