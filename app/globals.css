@@ -131,3 +131,24 @@
     @apply font-sans;
   }
 }
+
+@layer components {
+  gmp-place-autocomplete.loci-place-autocomplete {
+    width: 100%;
+    color: var(--foreground);
+    background: transparent !important;
+    background-color: transparent !important;
+    border: 0;
+    color-scheme: dark;
+    font: inherit;
+    --gmpx-color-surface: oklch(0 0 0);
+    --gmpx-color-on-surface: oklch(1 0 0);
+    --gmpx-color-on-surface-variant: oklch(0.85 0 0);
+    --gmpx-color-primary: var(--primary);
+    --gmpx-font-family-base: var(--font-sans);
+    --gmp-mat-color-surface: oklch(0 0 0);
+    --gmp-mat-color-on-surface: oklch(1 0 0);
+    --gmp-mat-color-on-surface-variant: oklch(0.85 0 0);
+    --gmp-mat-color-outline-decorative: oklch(1 0 0 / 18%);
+  }
+}

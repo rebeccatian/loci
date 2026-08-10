@@ -95,14 +95,16 @@ export default function SignUpForm() {
           className="w-full no-underline hover:underline text-foreground hover:text-foreground justify-start p-0"
           onClick={() => {
             if (isNameInvalid || name.length === 0) {
-              alert('Please fill out the name')
+              alert('Please fill out a valid name')
             }
+            else {
             const passcodeString = passcode.join('');
-            console.log(`Name: ${name}, Passcode: ${passcodeString}`);
-            // TODO: send name and passcode to backend for processing
-            const currentUrl = new URL(window.location.href);
-            currentUrl.pathname = `/${name}`;
-            window.location.href = currentUrl.toString();
+              console.log(`Name: ${name}, Passcode: ${passcodeString}`);
+              // TODO: send name and passcode to backend for processing
+              const currentUrl = new URL(window.location.href);
+              currentUrl.pathname = `/${name}`;
+              window.location.href = currentUrl.toString();
+            }
           }}
         >
           Enter your scrapbook
@@ -110,7 +112,11 @@ export default function SignUpForm() {
         </Button>
         <LogInButton
           isSignedUp={isSignedUp}
-          onClick={() => setIsSignedUp((current) => !current)}
+          onClick={() => {
+            setIsSignedUp((current) => !current)
+            setName('')
+            setIsNameInvalid(false)
+          }}
         />
       </Field>
     </FieldGroup>

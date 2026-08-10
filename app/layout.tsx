@@ -34,8 +34,8 @@ export default function RootLayout({
       className={cn("dark", "h-full", "antialiased", geistSans.variable, geistMono.variable, "font-sans", outfit.variable, playfairDisplayHeading.variable)}
     >
       <body className="min-h-full flex flex-col">
-        <header className="flex justify-between gap-2 p-4 bg-background">
-          <h1>Loci</h1>
+        <header className="flex justify-between gap-2 p-4 bg-background mb-12">
+          <h1 className="self-center text-lg">Loci</h1>
           <ThemeSwitcher />
         </header>
         {children}
