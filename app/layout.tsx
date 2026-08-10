@@ -4,6 +4,7 @@ import "./globals.css";
 import { cn } from "@/lib/utils";
 import ThemeSwitcher from "@/components/custom/switches/theme-switcher";
 import { Toaster } from "@/components/ui/toast";
+import Link from "next/link";
 
 const playfairDisplayHeading = Playfair_Display({subsets:['latin'],variable:'--font-heading'});
 
@@ -37,7 +38,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <Toaster>
           <header className="flex justify-between gap-2 p-4 bg-background mb-6">
-            <h1 className="self-center text-lg">Loci</h1>
+            <Link href="/" className="self-center text-lg">Loci</Link>
             <ThemeSwitcher />
           </header>
           {children}

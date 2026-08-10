@@ -89,7 +89,17 @@ function MemoryUploadDropzone({
     const incomingFiles = Array.from(selectedFiles);
     const imageFiles = incomingFiles.filter((file) => file.type.startsWith("image/"));
     const validFiles = imageFiles.filter((file) => file.size <= maxFileSize);
-    const filesToAdd = validFiles.slice(0, maxFileCount - attachments.length).map((file) => ({
+    const existingFileNames = new Set(attachments.map((attachment) => attachment.name));
+    const duplicateFileNames = new Set<string>();
+    const uniqueFiles = validFiles.filter((file) => {
+      if (existingFileNames.has(file.name) || duplicateFileNames.has(file.name)) {
+        duplicateFileNames.add(file.name);
+        return false;
+      }
+
+      return true;
+    });
+    const filesToAdd = uniqueFiles.slice(0, maxFileCount - attachments.length).map((file) => ({
       id: `${file.name}-${file.lastModified}-${file.size}`,
       name: file.name,
       type: file.type,
@@ -108,6 +118,11 @@ function MemoryUploadDropzone({
 
     if (validFiles.length < imageFiles.length) {
       setFileError("Some images were larger than 10MB and were not added.");
+      return;
+    }
+
+    if (duplicateFileNames.size) {
+      setFileError("Duplicate images cannot be added.");
       return;
     }
 

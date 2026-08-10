@@ -1,5 +1,5 @@
-import type { ComponentProps } from "react";
-import { MinusIcon, PlusIcon } from "@phosphor-icons/react";
+import type { ChangeEvent, ComponentProps, KeyboardEvent } from "react";
+import { TriangleIcon } from "@phosphor-icons/react";
 
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
@@ -25,6 +25,32 @@ const NumberInput = ({
     onChange(Math.min(Math.max(newValue, MIN_VALUE), MAX_VALUE));
   };
 
+  const incrementValue = () => {
+    updateValue(numericValue >= MAX_VALUE ? MIN_VALUE : numericValue + 1);
+  };
+
+  const decrementValue = () => {
+    updateValue(numericValue <= MIN_VALUE ? MAX_VALUE : numericValue - 1);
+  };
+
+  const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const nextDigit = event.currentTarget.value.replace(/\D/g, "").at(-1);
+    updateValue(nextDigit ? Number(nextDigit) : MIN_VALUE);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (/^\d$/.test(event.key)) {
+      event.preventDefault();
+      updateValue(Number(event.key));
+      return;
+    }
+
+    if (event.key === "Backspace" || event.key === "Delete") {
+      event.preventDefault();
+      updateValue(MIN_VALUE);
+    }
+  };
+
   return (
     <div className="flex gap-4 items-center">
       <div className="flex flex-col items-center gap-2">
@@ -32,34 +58,35 @@ const NumberInput = ({
           type="button"
           variant="ghost"
           size="icon-xs"
-          disabled={numericValue >= MAX_VALUE}
-          aria-label="Increase"
+          aria-label="Decrement"
           aria-controls={id}
-          onClick={() => updateValue(numericValue + 1)}
+          onClick={decrementValue}
         >
-          <PlusIcon />
+          <TriangleIcon />
         </Button>
         <Input
           id={id}
-          type="number"
+          type="text"
           inputMode="numeric"
-          min={MIN_VALUE}
-          max={MAX_VALUE}
-          value={numericValue}
+          pattern="[0-9]"
+          maxLength={1}
+          value={String(numericValue)}
           required
           className="w-10 border border-accent p-2 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-          onChange={(event) => updateValue(event.target.valueAsNumber || MIN_VALUE)}
+          onFocus={(event) => event.currentTarget.select()}
+          onKeyDown={handleKeyDown}
+          onChange={handleInputChange}
         />
         <Button
           type="button"
           variant="ghost"
           size="icon-xs"
-          disabled={numericValue <= MIN_VALUE}
-          aria-label="Decrease"
+          aria-label="Increase"
           aria-controls={id}
-          onClick={() => updateValue(numericValue - 1)}
+          onClick={incrementValue}
+          className="rotate-180"
         >
-          <MinusIcon />
+          <TriangleIcon />
         </Button>
       </div>
     </div>
