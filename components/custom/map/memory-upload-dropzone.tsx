@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, DragEvent, KeyboardEvent, memo, useEffect, useMemo, useRef, useState } from "react";
+import { ChangeEvent, DragEvent, KeyboardEvent, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { ImagesIcon, XIcon } from "@phosphor-icons/react";
 
@@ -37,6 +37,7 @@ const maxFileSize = 10 * 1024 * 1024;
 type PreviewFile = {
   attachment: EditableAttachment;
   previewUrl: string;
+  isObjectUrl: boolean;
 };
 
 type MemoryUploadDropzoneProps = {
@@ -65,25 +66,26 @@ function MemoryUploadDropzone({
       attachments.map((attachment) => ({
         attachment,
         previewUrl: attachment.file ? URL.createObjectURL(attachment.file) : attachment.dataUrl,
+        isObjectUrl: Boolean(attachment.file),
       })),
     [attachments]
   );
 
   useEffect(() => {
     return () => {
-      previewFiles.forEach(({ previewUrl }) => {
-        if (previewUrl) {
+      previewFiles.forEach(({ previewUrl, isObjectUrl }) => {
+        if (isObjectUrl) {
           URL.revokeObjectURL(previewUrl);
         }
       });
     };
   }, [previewFiles]);
 
-  const openFilePicker = () => {
+  const openFilePicker = useCallback(() => {
     fileInputRef.current?.click();
-  };
+  }, []);
 
-  const addFiles = (selectedFiles: FileList | File[]) => {
+  const addFiles = useCallback((selectedFiles: FileList | File[]) => {
     const incomingFiles = Array.from(selectedFiles);
     const imageFiles = incomingFiles.filter((file) => file.type.startsWith("image/"));
     const validFiles = imageFiles.filter((file) => file.size <= maxFileSize);
@@ -115,32 +117,32 @@ function MemoryUploadDropzone({
     }
 
     setFileError("");
-  };
+  }, [attachments, onAttachmentsChange]);
 
-  const removeAttachment = (attachmentToRemove: EditableAttachment) => {
+  const removeAttachment = useCallback((attachmentToRemove: EditableAttachment) => {
     onAttachmentsChange(attachments.filter((attachment) => attachment.id !== attachmentToRemove.id));
     setFileError("");
-  };
+  }, [attachments, onAttachmentsChange]);
 
-  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     if (event.currentTarget.files) {
       addFiles(event.currentTarget.files);
     }
 
     event.currentTarget.value = "";
-  };
+  }, [addFiles]);
 
-  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+  const handleDrop = useCallback((event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     addFiles(event.dataTransfer.files);
-  };
+  }, [addFiles]);
 
-  const handleUploadKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+  const handleUploadKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       openFilePicker();
     }
-  };
+  }, [openFilePicker]);
 
   return (
     <div className="space-y-2">

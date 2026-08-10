@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { ArrowRightIcon, LockIcon, LockOpenIcon } from "@phosphor-icons/react";
 
 import FieldInput from "./field-input";
@@ -11,6 +11,13 @@ import LogInButton from "./log-in-button";
 import SwitchButton from "../switches/switch-text";
 import { cn } from "@/lib/utils";
 
+const passcodeIndices = [0, 1, 2, 3];
+const validNamePattern = /^[a-z0-9-]+$/;
+const privacyLabels = [
+  <LockOpenIcon size={18} key="unlocked" />,
+  <LockIcon size={18} key="locked" />
+];
+
 export default function SignUpForm() {
   const [name, setName] = useState<string>('');
   const [passcode, setPasscode] = useState<number[]>([]);
@@ -19,29 +26,31 @@ export default function SignUpForm() {
   const [isSignedUp, setIsSignedUp] = useState<boolean>(false);
   // TODO: connect backend to save name and passcode, and handle errors
 
-  const handleNameChange = (value: string) => {
-    const regex = /^[a-z0-9-]+$/;
-    if (!regex.test(value)) {
-      setIsNameInvalid(true);
-    } else {
-      setIsNameInvalid(false);
-    }
-
+  const handleNameChange = useCallback((value: string) => {
+    setIsNameInvalid(!validNamePattern.test(value));
     setName(value);
-  }
+  }, []);
 
-  const handlePasscodeChange = (index: number, value: number) => {
-    const newPasscode = [...passcode];
-    newPasscode[index] = value;
-    setPasscode(newPasscode);
-  }
+  const handlePasscodeChange = useCallback((index: number, value: number) => {
+    setPasscode((currentPasscode) => {
+      const newPasscode = [...currentPasscode];
+      newPasscode[index] = value;
+      return newPasscode;
+    });
+  }, []);
 
-  const handlePrivacyChange = () => {
+  const handlePrivacyChange = useCallback(() => {
     setIsPrivate(prev => !prev)
-  }
+  }, []);
+
+  const handleModeChange = useCallback(() => {
+    setIsSignedUp((current) => !current)
+    setName('')
+    setIsNameInvalid(false)
+  }, []);
 
   return (
-    <FieldGroup className={cn("flex flex-col mx-auto w-md", isSignedUp ? "gap-4" : 'gap-8')}>
+    <FieldGroup className={cn("flex flex-col mx-auto px-4 sm:w-md", isSignedUp ? "gap-4" : 'gap-8')}>
       <FieldInput
         isInvalid={isNameInvalid}
         id="name"
@@ -57,10 +66,7 @@ export default function SignUpForm() {
           <>
             <Field>
               <SwitchButton
-                labels={[
-                  <LockOpenIcon size={18} key="unlocked" />,
-                  <LockIcon size={18} key="locked" />
-                ]}
+                labels={privacyLabels}
                 onChange={handlePrivacyChange}
               />
             </Field>
@@ -70,7 +76,7 @@ export default function SignUpForm() {
                 <FieldLabel htmlFor="passcode">Create a passcode.</FieldLabel>
                 <div className="flex gap-4">
                   {
-                    [0, 1, 2, 3].map((index) => (
+                    passcodeIndices.map((index) => (
                       <NumberInput
                         key={index}
                         id={`passcode-${index}`}
@@ -112,11 +118,7 @@ export default function SignUpForm() {
         </Button>
         <LogInButton
           isSignedUp={isSignedUp}
-          onClick={() => {
-            setIsSignedUp((current) => !current)
-            setName('')
-            setIsNameInvalid(false)
-          }}
+          onClick={handleModeChange}
         />
       </Field>
     </FieldGroup>

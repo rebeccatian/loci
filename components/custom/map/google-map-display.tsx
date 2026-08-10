@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import MapModal from "./map-modal";
 import MemoryPin from "./memory-pin";
-import { type SavedMemory } from "./memory-types";
+import { useMemoriesState } from "./memories-context";
 import { type GoogleMapInstance, loadGoogleMaps } from "@/lib/google-maps";
 
 type GoogleMapDisplayProps = {
@@ -19,72 +19,31 @@ type GoogleMapDisplayProps = {
 
 const defaultCenter = { lat: 40.7128, lng: -74.006 };
 
-function isMappableMemory(memory: SavedMemory) {
-  return (
-    memory.location &&
-    Number.isFinite(memory.location.lat) &&
-    Number.isFinite(memory.location.lng)
-  );
-}
-
-function normalizeMemory(memory: SavedMemory) {
-  return {
-    ...memory,
-    attachments: memory.attachments.map((attachment) => ({
-      ...attachment,
-      id:
-        attachment.id ||
-        `${attachment.name}-${attachment.lastModified}-${attachment.size}`,
-    })),
-  };
-}
-
 export default function GoogleMapDisplay({ apiKey, isFirstEntry }: GoogleMapDisplayProps) {
+  const {
+    memories,
+    isLoadingMemories,
+    memoriesError,
+    lastSavedMemory,
+  } = useMemoriesState();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<GoogleMapInstance | null>(null);
   const [map, setMap] = useState<GoogleMapInstance | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [memories, setMemories] = useState<SavedMemory[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [isLoadingMemories, setIsLoadingMemories] = useState(true);
   const [isLoaded, setIsLoaded] = useState(false);
-  const visibleError = apiKey ? error : "Google Maps API key is missing.";
+  const visibleError = apiKey ? (error ?? memoriesError) : "Google Maps API key is missing.";
   const hasEntries = !isFirstEntry || memories.length > 0;
   const isInitialLoading = !visibleError && (!isLoaded || isLoadingMemories);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    fetch("/api/memories")
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Saved memories could not be loaded.");
-        }
-
-        return response.json() as Promise<SavedMemory[]>;
-      })
-      .then((savedMemories) => {
-        if (!isMounted) {
-          return;
-        }
-
-        setMemories(savedMemories.map(normalizeMemory).filter(isMappableMemory));
-      })
-      .catch((loadError: Error) => {
-        if (isMounted) {
-          setError(loadError.message);
-        }
-      })
-      .finally(() => {
-        if (isMounted) {
-          setIsLoadingMemories(false);
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  const memoryLocations = useMemo(
+    () =>
+      memories.map((memory) => ({
+        id: memory.id,
+        lat: memory.location.lat,
+        lng: memory.location.lng,
+      })),
+    [memories]
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -124,14 +83,14 @@ export default function GoogleMapDisplay({ apiKey, isFirstEntry }: GoogleMapDisp
   }, [apiKey]);
 
   useEffect(() => {
-    if (!map || !window.google?.maps || !memories.length) {
+    if (!map || !window.google?.maps || !memoryLocations.length) {
       return;
     }
 
-    if (memories.length === 1) {
+    if (memoryLocations.length === 1) {
       map.setCenter({
-        lat: memories[0].location.lat,
-        lng: memories[0].location.lng,
+        lat: memoryLocations[0].lat,
+        lng: memoryLocations[0].lng,
       });
       map.setZoom(13);
       return;
@@ -139,40 +98,29 @@ export default function GoogleMapDisplay({ apiKey, isFirstEntry }: GoogleMapDisp
 
     const bounds = new window.google.maps.LatLngBounds();
 
-    memories.forEach((memory) => {
+    memoryLocations.forEach((location) => {
       bounds.extend({
-        lat: memory.location.lat,
-        lng: memory.location.lng,
+        lat: location.lat,
+        lng: location.lng,
       });
     });
 
     map.fitBounds(bounds, 72);
-  }, [map, memories]);
+  }, [map, memoryLocations]);
 
-  const handleMemorySaved = (memory: SavedMemory) => {
-    setMemories((currentMemories) => {
-      const existingMemoryIndex = currentMemories.findIndex(
-        (currentMemory) => currentMemory.id === memory.id
-      );
-
-      if (existingMemoryIndex === -1) {
-        return [...currentMemories, memory];
-      }
-
-      return currentMemories.map((currentMemory) =>
-        currentMemory.id === memory.id ? memory : currentMemory
-      );
-    });
-    setIsDialogOpen(false);
+  useEffect(() => {
+    if (!lastSavedMemory) {
+      return;
+    }
 
     const position = {
-      lat: memory.location.lat,
-      lng: memory.location.lng,
+      lat: lastSavedMemory.location.lat,
+      lng: lastSavedMemory.location.lng,
     };
 
     mapRef.current?.setCenter(position);
     mapRef.current?.setZoom(13);
-  };
+  }, [lastSavedMemory]);
 
   return (
     <section className="relative h-[calc(100vh-10rem)] max-h-160 min-h-96 w-full overflow-hidden border border-border bg-muted">
@@ -201,7 +149,11 @@ export default function GoogleMapDisplay({ apiKey, isFirstEntry }: GoogleMapDisp
             !hasEntries && <Label htmlFor="add-memory">Create your first entry</Label>
           }
         </div>
-        <MapModal apiKey={apiKey} variant="create" onSaved={handleMemorySaved}/>
+        <MapModal
+          apiKey={apiKey}
+          variant="create"
+          onClose={() => setIsDialogOpen(false)}
+        />
       </Dialog>
       {memories.map((memory) => (
         <MemoryPin
@@ -209,7 +161,6 @@ export default function GoogleMapDisplay({ apiKey, isFirstEntry }: GoogleMapDisp
           apiKey={apiKey}
           map={map}
           memory={memory}
-          onSaved={handleMemorySaved}
         />
       ))}
       <div ref={mapContainerRef} className="absolute inset-0" aria-label="Memory map" />

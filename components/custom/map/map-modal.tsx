@@ -9,6 +9,7 @@ import PlaceAutocompleteInput from "../inputs/place-autocomplete-input";
 import { Textarea } from "@/components/ui/textarea";
 import MemoryUploadDropzone from "./memory-upload-dropzone";
 import MemoryImageGrid from "./memory-image-grid";
+import { useMemoriesActions } from "./memories-context";
 import {
   type EditableAttachment,
   type MemoryLocation,
@@ -20,7 +21,7 @@ interface MapModalProps {
   apiKey: string;
   variant: "create" | "edit" | "view";
   memory?: SavedMemory;
-  onSaved?: (memory: SavedMemory) => void;
+  onClose?: () => void;
 }
 
 type FormSubmitHandler = NonNullable<ComponentProps<"form">["onSubmit"]>;
@@ -50,7 +51,8 @@ async function serializeAttachment(attachment: EditableAttachment) {
   });
 }
 
-const MapModal = ({ apiKey, variant, memory, onSaved }: MapModalProps) => {
+const MapModal = ({ apiKey, variant, memory, onClose }: MapModalProps) => {
+  const { createMemory, updateMemory, isSavingMemory } = useMemoriesActions();
   const isExistingMemory = Boolean(memory);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
   const [currentMemory, setCurrentMemory] = useState(memory);
@@ -60,7 +62,6 @@ const MapModal = ({ apiKey, variant, memory, onSaved }: MapModalProps) => {
   const [isPlaceValid, setIsPlaceValid] = useState(Boolean(currentMemory?.location));
   const [attachments, setAttachments] = useState<EditableAttachment[]>(currentMemory?.attachments ?? []);
   const [submitError, setSubmitError] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
   const [uploadResetKey, setUploadResetKey] = useState(0);
   const [formResetKey, setFormResetKey] = useState(0);
 
@@ -83,31 +84,19 @@ const MapModal = ({ apiKey, variant, memory, onSaved }: MapModalProps) => {
   const handleSubmit: FormSubmitHandler = async (event) => {
     event.preventDefault();
     setSubmitError("");
-    setIsSaving(true);
 
     try {
       const serializedAttachments = await Promise.all(attachments.map(serializeAttachment));
-      const endpoint = memory ? `/api/memories/${memory.id}` : "/api/memories";
-
-      const response = await fetch(endpoint, {
-        method: memory ? "PUT" : "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          variant: memory ? "edit" : "create",
-          place,
-          location,
-          description: descriptionRef.current?.value ?? "",
-          attachments: serializedAttachments,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Unable to save this memory.");
-      }
-
-      const savedMemory = (await response.json()) as SavedMemory;
+      const memoryPayload = {
+        variant: memory ? "edit" as const : "create" as const,
+        place,
+        location,
+        description: descriptionRef.current?.value ?? "",
+        attachments: serializedAttachments,
+      };
+      const savedMemory = memory
+        ? await updateMemory(memory.id, memoryPayload)
+        : await createMemory(memoryPayload);
 
       if (memory) {
         setCurrentMemory(savedMemory);
@@ -122,13 +111,10 @@ const MapModal = ({ apiKey, variant, memory, onSaved }: MapModalProps) => {
         setFormResetKey((currentKey) => currentKey + 1);
         setLocation(null);
         setIsPlaceValid(false);
+        onClose?.();
       }
-
-      onSaved?.(savedMemory);
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : "Unable to save this memory.");
-    } finally {
-      setIsSaving(false);
     }
   };
 
@@ -201,8 +187,8 @@ const MapModal = ({ apiKey, variant, memory, onSaved }: MapModalProps) => {
           <DialogClose render={<Button type="button" variant="outline" />}>
             Cancel
           </DialogClose>
-          <Button type="submit" disabled={!isPlaceValid || !location || isSaving}>
-            {isSaving ? "Saving" : isExistingMemory ? "Save edits" : "Save"}
+          <Button type="submit" disabled={!isPlaceValid || !location || isSavingMemory}>
+            {isSavingMemory ? "Saving" : isExistingMemory ? "Save edits" : "Save"}
           </Button>
         </DialogFooter>
       </form>

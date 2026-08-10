@@ -1,7 +1,7 @@
 'use client';
 
 import type { ComponentProps, ReactElement } from "react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Switch } from "../../ui/switch";
 import { Label } from "../../ui/label";
 import { cn } from "@/lib/utils";
@@ -13,15 +13,13 @@ type SwitchButtonProps = Pick<ComponentProps<typeof Switch>, "defaultChecked"> &
 };
 
 const SwitchButton =({labels, defaultChecked, onChange, wrapperClassName}: SwitchButtonProps) => {
-  const [selected, setSelected] = useState<string | ReactElement>(defaultChecked ? labels[1] : labels[0]);
+  const [checked, setChecked] = useState(Boolean(defaultChecked));
 
-  const handleChange = (checked: boolean) => {
-    const newSelected = checked ? labels[1] : labels[0];
-    setSelected(newSelected);
-    if (onChange) {
-      onChange(checked)
-    }
-  };
+  const handleChange = useCallback((nextChecked: boolean) => {
+    setChecked(nextChecked);
+    onChange?.(nextChecked)
+  }, [onChange]);
+
   return (
     <div className={cn("flex", "items-center", "gap-2", wrapperClassName)}>
       <Switch
@@ -29,7 +27,7 @@ const SwitchButton =({labels, defaultChecked, onChange, wrapperClassName}: Switc
           id="theme-switch"
           onCheckedChange={handleChange}
         />
-        <Label htmlFor="theme-switch">{selected}</Label>
+        <Label htmlFor="theme-switch">{checked ? labels[1] : labels[0]}</Label>
     </div>
   )
 }

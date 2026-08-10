@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 
 import { Dialog } from "@/components/ui/dialog";
 import {
@@ -15,10 +15,9 @@ type MemoryPinProps = {
   apiKey: string;
   map: GoogleMapInstance | null;
   memory: SavedMemory;
-  onSaved: (memory: SavedMemory) => void;
 };
 
-export default function MemoryPin({ apiKey, map, memory, onSaved }: MemoryPinProps) {
+function MemoryPin({ apiKey, map, memory }: MemoryPinProps) {
   const markerRef = useRef<GoogleMarkerInstance | null>(null);
   const listenerRef = useRef<GoogleMapsEventListener | null>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -68,10 +67,9 @@ export default function MemoryPin({ apiKey, map, memory, onSaved }: MemoryPinPro
         apiKey={apiKey}
         variant="view"
         memory={memory}
-        onSaved={(savedMemory) => {
-          onSaved(savedMemory);
-        }}
       />
     </Dialog>
   );
 }
+
+export default memo(MemoryPin);

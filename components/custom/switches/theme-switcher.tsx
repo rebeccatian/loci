@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import SwitchButton from "./switch-text";
 
 type Theme = 'light' | 'dark';
@@ -14,19 +14,18 @@ export function getTheme(): Theme {
 }
 
 export default function ThemeSwitcher() {
-  const [theme, setTheme] = useState<Theme>(getTheme());
+  const [theme, setTheme] = useState<Theme>(() => getTheme());
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
   }, [theme]);
 
-  const handleThemeChange = (isDark: boolean) => {
+  const handleThemeChange = useCallback((isDark: boolean) => {
     const newTheme = isDark ? 'dark' : 'light';
     setTheme(newTheme);
     if (typeof window !== 'undefined' && window.localStorage) {
       localStorage.setItem('theme', newTheme);
     }
-    document.documentElement.classList.toggle("dark", newTheme === "dark");
-  };
+  }, []);
   
   return (
     <div className="flex flex-col gap-2">

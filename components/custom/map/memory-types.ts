@@ -28,3 +28,11 @@ export type SavedMemory = {
   location: MemoryLocation;
   attachments: SerializedAttachment[];
 };
+
+export type MemoryMutationInput = {
+  variant: "create" | "edit";
+  place: string;
+  description: string;
+  location: MemoryLocation | null;
+  attachments: SerializedAttachment[];
+};
