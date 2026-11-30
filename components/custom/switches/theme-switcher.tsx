@@ -42,10 +42,10 @@ export default function ThemeSwitcher() {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm self-end">Scrapbook page color</p>
-      <SwitchButton
+      <SwitchButton accessibleLabel="Dark theme"
         checked={theme === "dark"}
         wrapperClassName="self-end"
-        labels={['White', 'Black']}
+        labels={['Light', 'Dark']}
         onChange={handleThemeChange}
       />
     </div>

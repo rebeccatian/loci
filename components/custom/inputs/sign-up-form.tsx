@@ -65,7 +65,7 @@ export default function SignUpForm() {
         !isSignedUp && (
           <>
             <Field>
-              <SwitchButton
+              <SwitchButton accessibleLabel="Private scrapbook"
                 labels={privacyLabels}
                 onChange={handlePrivacyChange}
               />

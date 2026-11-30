@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { FieldLabel as Label } from "@/components/ui/field";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import MapModal from "./map-modal";
@@ -123,7 +123,7 @@ export default function GoogleMapDisplay({ apiKey, isFirstEntry }: GoogleMapDisp
   }, [lastSavedMemory]);
 
   return (
-    <section className="relative h-[calc(100vh-10rem)] max-h-160 min-h-96 w-full overflow-hidden border border-border bg-muted">
+    <section className="relative min-h-0 w-full flex-1 overflow-hidden border border-border bg-muted">
       {!isInitialLoading && !hasEntries ? (
         <div className="absolute h-full w-full opacity-90 z-10 bg-background flex font-sans px-4">
           <p className="block font-heading self-center justify-center lg:text-2xl text-foreground mx-auto animate-in">

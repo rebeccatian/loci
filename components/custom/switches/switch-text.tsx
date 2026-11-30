@@ -1,18 +1,22 @@
 'use client';
 
-import type { ComponentProps, ReactElement } from "react";
-import { useCallback, useState } from "react";
-import { Switch } from "../../ui/switch";
-import { Label } from "../../ui/label";
+import type { ReactElement } from "react";
+import { useId, useCallback, useState } from "react";
+
+import { FieldLabel as Label } from "../../ui/field";
 import { cn } from "@/lib/utils";
 
-type SwitchButtonProps = Pick<ComponentProps<typeof Switch>, "checked" | "defaultChecked"> & {
+type SwitchButtonProps = {
+  checked?: boolean;
+  defaultChecked?: boolean;
+  accessibleLabel: string;
   labels: ReactElement[] | string[];
   onChange?: (checked: boolean) => void;
   wrapperClassName?: string;
 };
 
-const SwitchButton =({labels, checked, defaultChecked, onChange, wrapperClassName}: SwitchButtonProps) => {
+const SwitchButton =({accessibleLabel, labels, checked, defaultChecked, onChange, wrapperClassName}: SwitchButtonProps) => {
+  const id = useId();
   const [uncontrolledChecked, setUncontrolledChecked] = useState(Boolean(defaultChecked));
   const isChecked = checked ?? uncontrolledChecked;
 
@@ -23,13 +27,16 @@ const SwitchButton =({labels, checked, defaultChecked, onChange, wrapperClassNam
 
   return (
     <div className={cn("flex", "items-center", "gap-2", wrapperClassName)}>
-      <Switch
-          checked={checked}
-          defaultChecked={defaultChecked}
-          id="theme-switch"
-          onCheckedChange={handleChange}
-        />
-        <Label htmlFor="theme-switch">{isChecked ? labels[1] : labels[0]}</Label>
+      <input
+        type="checkbox"
+        role="switch"
+        className="scrapbook-switch"
+        id={id}
+        aria-label={accessibleLabel}
+        checked={isChecked}
+        onChange={(event) => handleChange(event.target.checked)}
+      />
+        <Label htmlFor={id}>{isChecked ? labels[1] : labels[0]}</Label>
     </div>
   )
 }

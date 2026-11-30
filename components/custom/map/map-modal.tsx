@@ -5,8 +5,8 @@ import { type ComponentProps, useCallback, useRef, useState } from "react";
 import { DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel, FieldDescription } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
-import PlaceAutocompleteInput from "../inputs/place-autocomplete-input";
-import { Textarea } from "@/components/ui/textarea";
+import PlaceAutocompleteInput from "../inputs/places-autocomplete";
+import { Textarea } from "@/components/ui/field";
 import MemoryUploadDropzone from "./memory-upload-dropzone";
 import MemoryImageGrid from "./memory-image-grid";
 import { useMemoriesActions } from "./memories-context";
@@ -85,6 +85,8 @@ const MapModal = ({ apiKey, variant, memory, onClose }: MapModalProps) => {
 
   const handleSubmit: FormSubmitHandler = async (event) => {
     event.preventDefault();
+    if (!isPlaceValid || !location || isSavingMemory) return;
+
     setSubmitError("");
 
     try {
@@ -126,8 +128,8 @@ const MapModal = ({ apiKey, variant, memory, onClose }: MapModalProps) => {
       <DialogContent className="flex max-h-[calc(100vh-2rem)] min-h-0 flex-col md:max-w-2xl!">
         <DialogHeader className="flex shrink-0 flex-row w-full items-start justify-between gap-4 pe-12">
           <DialogTitle className="block">{currentMemory.place}</DialogTitle>
-          <Button variant="link" className="h-auto shrink-0 p-0 pt-1" onClick={() => setIsEditing(true)}>
-            Edit
+          <Button variant="outline" className="h-auto shrink-0" onClick={() => setIsEditing(true)}>
+            Edit Memory
           </Button>
         </DialogHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pe-2">
@@ -152,28 +154,31 @@ const MapModal = ({ apiKey, variant, memory, onClose }: MapModalProps) => {
         <DialogTitle>{isExistingMemory ? "Edit the entry" : "Create a new memory"}</DialogTitle>
       </DialogHeader>
       <form className="flex min-h-0 flex-1 flex-col gap-6" onSubmit={handleSubmit}>
-        <FieldGroup className="min-h-0 flex-1 gap-4 overflow-y-auto pe-2">
+        <FieldGroup className="-ms-1 min-h-0 flex-1 gap-4 overflow-y-auto py-1 ps-1 pe-2">
           <PlaceAutocompleteInput
+            key={formResetKey}
             label="A location, a city, a place"
             apiKey={apiKey}
             onChange={setPlace}
             onPlaceSelect={handlePlaceSelect}
             onValidChange={setIsPlaceValid}
             initialValue={place}
+            initiallyValid={isPlaceValid}
             autoFocus
             required
           />
           <Field>
             <div className="flex items-center justify-between gap-4">
-              <FieldLabel>Short description of what, why, when, & how</FieldLabel>
+              <FieldLabel htmlFor="memory-description">Short description of what, why, when, & how</FieldLabel>
               <span className="text-xs text-muted-foreground">
                 {descriptionLength}/{descriptionMaxLength}
               </span>
             </div>
             <Textarea
+              id="memory-description"
               key={`description-${formResetKey}-${currentMemory?.id ?? "new"}`}
               ref={descriptionRef}
-              className="border border-accent px-4"
+              className="px-4"
               maxLength={descriptionMaxLength}
               placeholder="Where we saw the most beautiful sunrise.."
               defaultValue={currentMemory?.description ?? ""}

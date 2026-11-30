@@ -20,7 +20,7 @@ type LatLng = {
   lng: () => number;
 };
 
-export type GooglePlace = {
+type GooglePlace = {
   displayName?: string;
   formattedAddress?: string;
   id?: string;
@@ -29,12 +29,12 @@ export type GooglePlace = {
 };
 
 export type GooglePlacePrediction = {
+  placeId: string;
+  text: { toString: () => string };
   toPlace: () => GooglePlace;
 };
 
-export type GooglePlaceSelectEvent = Event & {
-  placePrediction: GooglePlacePrediction;
-};
+export type GoogleAutocompleteSessionToken = InstanceType<GooglePlacesLibrary["AutocompleteSessionToken"]>;
 
 export type GoogleMapInstance = {
   fitBounds: (bounds: unknown, padding?: number) => void;
@@ -53,24 +53,14 @@ export type GoogleMarkerInstance = {
   setTitle: (title: string) => void;
 };
 
-export type GooglePlaceAutocompleteElement = HTMLElement & {
-  placeholder: string;
-  includedPrimaryTypes?: string[];
-  value?: string;
-  addEventListener: (
-    eventName: "gmp-select" | "input" | "blur",
-    handler: EventListener
-  ) => void;
-  removeEventListener: (
-    eventName: "gmp-select" | "input" | "blur",
-    handler: EventListener
-  ) => void;
-};
-
 type GooglePlacesLibrary = {
-  PlaceAutocompleteElement: new (options?: {
-    includedPrimaryTypes?: string[];
-  }) => GooglePlaceAutocompleteElement;
+  AutocompleteSessionToken: new () => object;
+  AutocompleteSuggestion: {
+    fetchAutocompleteSuggestions: (request: {
+      input: string;
+      sessionToken: GoogleAutocompleteSessionToken;
+    }) => Promise<{ suggestions: { placePrediction: GooglePlacePrediction | null }[] }>;
+  };
 };
 
 export type GoogleMapsApi = {
@@ -88,9 +78,7 @@ export type GoogleMapsApi = {
     event: {
       clearInstanceListeners: (instance: unknown) => void;
     };
-    places?: {
-      PlaceAutocompleteElement?: GooglePlacesLibrary["PlaceAutocompleteElement"];
-    };
+    places?: Partial<GooglePlacesLibrary>;
   };
 };
 
@@ -150,10 +138,9 @@ export async function loadPlacesLibrary(apiKey: string) {
     return window.google.maps.importLibrary("places");
   }
 
-  if (window.google?.maps.places?.PlaceAutocompleteElement) {
-    return {
-      PlaceAutocompleteElement: window.google.maps.places.PlaceAutocompleteElement,
-    };
+  const { AutocompleteSuggestion, AutocompleteSessionToken } = window.google?.maps.places ?? {};
+  if (AutocompleteSuggestion && AutocompleteSessionToken) {
+    return { AutocompleteSuggestion, AutocompleteSessionToken };
   }
 
   throw new Error("Google Places could not be loaded. Make sure Places API (New) is enabled.");

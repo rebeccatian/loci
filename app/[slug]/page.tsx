@@ -7,10 +7,10 @@ export default function MainMapDisplay() {
   const data = [];
 
   return (
-    <main className="px-6 pb-6 flex flex-col gap-4">
+    <main className="map-page flex min-h-0 flex-1 flex-col gap-4 px-6 pb-6">
       <MemoriesProvider>
         <GoogleMapDisplay apiKey={googleMapsApiKey} isFirstEntry={data.length ? false : true}/>
-        <div className="flex justify-end">
+        <div className="flex shrink-0 justify-end">
           <ShareLinkButton />
         </div>
       </MemoriesProvider>

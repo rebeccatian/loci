@@ -1,27 +1,35 @@
 "use client";
 
+import { Toast } from "@base-ui/react/toast";
 import { ShareNetworkIcon } from "@phosphor-icons/react";
-
 import { Button } from "@/components/ui/button";
-import { useToastManager } from "@/components/ui/toast";
+import { Toaster } from "@/components/ui/toast";
 
-export default function ShareLinkButton() {
-  const toastManager = useToastManager();
+function CopyLinkButton() {
+  const manager = Toast.useToastManager();
 
-  const handleCopyLink = async () => {
-    await navigator.clipboard.writeText(window.location.href);
-
-    toastManager.add({
-      title: "Link copied successfully",
-      timeout: 3000,
-      type: "success",
-    });
-  };
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      manager.add({ title: "Link copied successfully", type: "success" });
+    } catch {
+      manager.add({ title: "Copy the link from your address bar.", type: "error" });
+    }
+  }
 
   return (
-    <Button type="button" variant="outline" onClick={handleCopyLink}>
+    <Button variant="outline" onClick={copyLink}>
       <ShareNetworkIcon />
       Copy link to share
     </Button>
+  );
+}
+
+export default function ShareLinkButton() {
+  return (
+    <Toast.Provider timeout={3000} limit={1}>
+      <CopyLinkButton />
+      <Toaster />
+    </Toast.Provider>
   );
 }

@@ -2,7 +2,7 @@ import type { ChangeEvent, ComponentProps, KeyboardEvent } from "react";
 import { TriangleIcon } from "@phosphor-icons/react";
 
 import { Button } from "../../ui/button";
-import { Input } from "../../ui/input";
+import { Input } from "../../ui/field";
 
 const MIN_VALUE = 0;
 const MAX_VALUE = 9;
@@ -72,7 +72,7 @@ const NumberInput = ({
           maxLength={1}
           value={String(numericValue)}
           required
-          className="w-10 border border-accent p-2 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          className="w-10 p-2 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           onFocus={(event) => event.currentTarget.select()}
           onKeyDown={handleKeyDown}
           onChange={handleInputChange}

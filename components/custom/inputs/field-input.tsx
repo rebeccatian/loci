@@ -2,7 +2,7 @@
 
 import type { ChangeEvent, ComponentProps } from "react";
 import { Field, FieldDescription, FieldLabel, FieldError } from "../../ui/field";
-import { Input } from "../../ui/input";
+import { Input } from "../../ui/field";
 
 type FieldInputProps = Pick<
   ComponentProps<typeof Input>,
@@ -37,16 +37,17 @@ const FieldInput = ({
         {label}
       </FieldLabel>
       <Input
-        className="border border-accent p-2"
+        className="p-2"
         autoComplete="off"
         aria-invalid={isInvalid}
+        aria-describedby={id && (description || errorMessage) ? `${id}-hint` : undefined}
         id={id}
         value={value}
         placeholder={placeholder}
         required={required}
         onChange={handleChange}
       />
-      {isInvalid ? <FieldError>{errorMessage}</FieldError> : <FieldDescription>{description}</FieldDescription>}
+      {isInvalid ? <FieldError id={`${id}-hint`}>{errorMessage}</FieldError> : <FieldDescription id={`${id}-hint`}>{description}</FieldDescription>}
     </Field>
   )
 }
