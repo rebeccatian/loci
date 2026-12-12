@@ -11,7 +11,7 @@ const variants = {
 const sizes = {
   default: "min-h-10 px-4",
   "icon-xs": "size-7",
-  "icon-lg": "size-11",
+  "icon-lg": "size-14",
 };
 
 type ButtonProps = ComponentProps<"button"> & {
@@ -24,7 +24,7 @@ export function Button({ variant = "default", size = "default", type = "button",
     <button
       type={type}
       className={cn(
-        "inline-flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-wide disabled:opacity-50 bg-",
+        "inline-flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-wide disabled:opacity-50",
         variants[variant], sizes[size], className
       )}
       {...props}

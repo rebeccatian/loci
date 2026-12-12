@@ -1,8 +1,7 @@
 'use client';
 
 import type { ChangeEvent, ComponentProps } from "react";
-import { Field, FieldDescription, FieldLabel, FieldError } from "../../ui/field";
-import { Input } from "../../ui/field";
+import { Field, FieldDescription, FieldLabel, FieldError, Input } from "../../ui/field";
 
 type FieldInputProps = Pick<
   ComponentProps<typeof Input>,
@@ -32,12 +31,11 @@ const FieldInput = ({
   };
 
   return (
-    <Field data-invalid={isInvalid}>
+    <Field>
       <FieldLabel htmlFor={id}>
         {label}
       </FieldLabel>
       <Input
-        className="p-2"
         autoComplete="off"
         aria-invalid={isInvalid}
         aria-describedby={id && (description || errorMessage) ? `${id}-hint` : undefined}

@@ -6,7 +6,7 @@ import SwitchButton from "./switch-text";
 type Theme = 'light' | 'dark';
 const themeListeners = new Set<() => void>();
 
-export function getTheme(): Theme {
+function getTheme(): Theme {
   if (typeof window !== 'undefined' && window.localStorage) {
     const storedTheme = localStorage.getItem('theme') as Theme ?? 'dark';
     return storedTheme;

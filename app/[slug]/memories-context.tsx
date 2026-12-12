@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 
-import { type MemoryMutationInput, type SavedMemory } from "./memory-types";
+import { type MemoryMutationInput, type SavedMemory } from "./components/modal/memory-types";
 
 type MemoriesContextValue = {
   memories: SavedMemory[];
@@ -23,7 +23,7 @@ type MemoriesActionsContextValue = {
   isSavingMemory: boolean;
   createMemory: (memory: MemoryMutationInput) => Promise<SavedMemory>;
   updateMemory: (id: string, memory: MemoryMutationInput) => Promise<SavedMemory>;
-  upsertMemory: (memory: SavedMemory) => void;
+  deleteMemory: (id: string) => Promise<void>;
 };
 
 const MemoriesContext = createContext<MemoriesContextValue | null>(null);
@@ -167,6 +167,19 @@ export function MemoriesProvider({ children }: { children: ReactNode }) {
     }
   }, [upsertMemory]);
 
+  const deleteMemory = useCallback(async (id: string) => {
+    const response = await fetch(`/api/memories/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+
+    if (!response.ok) {
+      throw new Error("Unable to delete this memory.");
+    }
+
+    setMemories((currentMemories) => currentMemories.filter((memory) => memory.id !== id));
+    setLastSavedMemory((memory) => (memory?.id === id ? null : memory));
+  }, []);
+
   const value = useMemo(
     () => ({
       memories,
@@ -186,14 +199,14 @@ export function MemoriesProvider({ children }: { children: ReactNode }) {
     () => ({
       isSavingMemory,
       createMemory,
+      deleteMemory,
       updateMemory,
-      upsertMemory,
     }),
     [
       createMemory,
+      deleteMemory,
       isSavingMemory,
       updateMemory,
-      upsertMemory,
     ]
   );
 

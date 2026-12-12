@@ -50,7 +50,7 @@ export default function SignUpForm() {
   }, []);
 
   return (
-    <FieldGroup className={cn("flex flex-col mx-auto px-4 sm:w-md", isSignedUp ? "gap-4" : 'gap-8')}>
+    <FieldGroup className={cn("mx-auto px-4 sm:w-md", !isSignedUp && "gap-8")}>
       <FieldInput
         isInvalid={isNameInvalid}
         id="name"
@@ -72,7 +72,7 @@ export default function SignUpForm() {
             </Field>
             {
               isPrivate && (
-              <Field className="flex flex-col gap-4">
+              <Field className="gap-4">
                 <FieldLabel htmlFor="passcode">Create a passcode.</FieldLabel>
                 <div className="flex gap-4">
                   {
@@ -98,14 +98,12 @@ export default function SignUpForm() {
       <Field>
         <Button
           variant="link"
-          className="w-full no-underline hover:underline text-foreground hover:text-foreground justify-start p-0"
+          className="w-full no-underline hover:underline text-foreground justify-start p-0"
           onClick={() => {
             if (isNameInvalid || name.length === 0) {
               alert('Please fill out a valid name')
             }
             else {
-            const passcodeString = passcode.join('');
-              console.log(`Name: ${name}, Passcode: ${passcodeString}`);
               // TODO: send name and passcode to backend for processing
               const currentUrl = new URL(window.location.href);
               currentUrl.pathname = `/${name}`;

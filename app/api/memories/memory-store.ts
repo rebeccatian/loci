@@ -1,7 +1,8 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-export type MemoryAttachment = {
+type MemoryAttachment = {
   id: string;
   name: string;
   type: string;
@@ -32,6 +33,7 @@ export type SavedMemory = MemoryRequest & {
 const dataDirectory = path.join(process.cwd(), "data");
 const memoriesFilePath = path.join(dataDirectory, "memories.json");
 const descriptionMaxLength = 250;
+let pendingMutation = Promise.resolve();
 
 export async function readMemories() {
   try {
@@ -46,9 +48,32 @@ export async function readMemories() {
   }
 }
 
-export async function writeMemories(memories: SavedMemory[]) {
+export function mutateMemories<T>(mutate: (memories: SavedMemory[]) => T | undefined) {
+  const mutation = pendingMutation.then(async () => {
+    const memories = await readMemories();
+    const result = mutate(memories);
+
+    if (result !== undefined) {
+      await writeMemories(memories);
+    }
+
+    return result;
+  });
+  pendingMutation = mutation.then(() => {}, () => {});
+  return mutation;
+}
+
+async function writeMemories(memories: SavedMemory[]) {
   await mkdir(dataDirectory, { recursive: true });
-  await writeFile(memoriesFilePath, `${JSON.stringify(memories, null, 2)}\n`, "utf-8");
+  const temporaryPath = path.join(dataDirectory, `memories-${randomUUID()}.tmp`);
+
+  try {
+    await writeFile(temporaryPath, `${JSON.stringify(memories, null, 2)}\n`, "utf-8");
+    await rename(temporaryPath, memoriesFilePath);
+  } catch (error) {
+    await unlink(temporaryPath).catch(() => {});
+    throw error;
+  }
 }
 
 export function validateMemory(body: MemoryRequest) {

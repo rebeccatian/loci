@@ -18,7 +18,11 @@ function CopyLinkButton() {
   }
 
   return (
-    <Button variant="outline" onClick={copyLink}>
+    <Button
+      variant="outline"
+      className="border-primary text-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-primary dark:border-teal-300 dark:text-teal-300 dark:hover:border-primary dark:hover:text-primary-foreground dark:focus-visible:outline-teal-300"
+      onClick={copyLink}
+    >
       <ShareNetworkIcon />
       Copy link to share
     </Button>

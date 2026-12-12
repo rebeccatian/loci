@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import {
   type MemoryRequest,
   type SavedMemory,
+  mutateMemories,
   readMemories,
   validateMemory,
-  writeMemories,
 } from "./memory-store";
 
 export const runtime = "nodejs";
@@ -33,9 +33,7 @@ export async function POST(request: Request) {
     attachments: body.attachments,
   };
 
-  const memories = await readMemories();
-
-  await writeMemories([...memories, nextMemory]);
+  await mutateMemories((memories) => memories.push(nextMemory));
 
   return NextResponse.json(nextMemory, { status: 201 });
 }

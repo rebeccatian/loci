@@ -8,16 +8,15 @@ import { cn } from "@/lib/utils";
 
 type SwitchButtonProps = {
   checked?: boolean;
-  defaultChecked?: boolean;
   accessibleLabel: string;
   labels: ReactElement[] | string[];
   onChange?: (checked: boolean) => void;
   wrapperClassName?: string;
 };
 
-const SwitchButton =({accessibleLabel, labels, checked, defaultChecked, onChange, wrapperClassName}: SwitchButtonProps) => {
+const SwitchButton =({accessibleLabel, labels, checked, onChange, wrapperClassName}: SwitchButtonProps) => {
   const id = useId();
-  const [uncontrolledChecked, setUncontrolledChecked] = useState(Boolean(defaultChecked));
+  const [uncontrolledChecked, setUncontrolledChecked] = useState(false);
   const isChecked = checked ?? uncontrolledChecked;
 
   const handleChange = useCallback((nextChecked: boolean) => {

@@ -72,7 +72,7 @@ const NumberInput = ({
           maxLength={1}
           value={String(numericValue)}
           required
-          className="w-10 p-2 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          className="w-10 text-center [appearance:textfield]"
           onFocus={(event) => event.currentTarget.select()}
           onKeyDown={handleKeyDown}
           onChange={handleInputChange}

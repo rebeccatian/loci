@@ -13,13 +13,11 @@ import {
 
 type PlaceAutocompleteInputProps = PlaceAutocompleteOptions & {
   label: string;
-  placeholder?: string;
   autoFocus?: boolean;
 };
 
 export default function PlaceAutocompleteInput({
   label,
-  placeholder = "New York, NY",
   autoFocus,
   ...options
 }: PlaceAutocompleteInputProps) {
@@ -66,7 +64,7 @@ export default function PlaceAutocompleteInput({
           render={<Input />}
           id={id}
           required={options.required}
-          placeholder={placeholder}
+          placeholder="New York, NY"
           autoFocus={autoFocus}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}

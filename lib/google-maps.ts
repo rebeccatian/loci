@@ -3,6 +3,7 @@
 type MapOptions = {
   center: { lat: number; lng: number };
   zoom: number;
+  mapId: string;
   disableDefaultUI?: boolean;
   zoomControl?: boolean;
   mapTypeControl?: boolean;
@@ -21,9 +22,7 @@ type LatLng = {
 };
 
 type GooglePlace = {
-  displayName?: string;
   formattedAddress?: string;
-  id?: string;
   location?: LatLng;
   fetchFields: (options: { fields: string[] }) => Promise<void>;
 };
@@ -42,15 +41,13 @@ export type GoogleMapInstance = {
   setZoom: (zoom: number) => void;
 };
 
-export type GoogleMapsEventListener = {
-  remove: () => void;
-};
-
-export type GoogleMarkerInstance = {
-  addListener: (eventName: "click", handler: () => void) => GoogleMapsEventListener;
-  setMap: (map: GoogleMapInstance | null) => void;
-  setPosition: (position: LatLngLiteral) => void;
-  setTitle: (title: string) => void;
+type GoogleMarkerLibrary = {
+  AdvancedMarkerElement: new (options: {
+    map: GoogleMapInstance;
+    position: LatLngLiteral;
+    title: string;
+    gmpClickable: boolean;
+  }) => HTMLElement & { map: GoogleMapInstance | null };
 };
 
 type GooglePlacesLibrary = {
@@ -63,21 +60,14 @@ type GooglePlacesLibrary = {
   };
 };
 
-export type GoogleMapsApi = {
+type GoogleMapsApi = {
   maps: {
     importLibrary?: (libraryName: "places") => Promise<GooglePlacesLibrary>;
     Map: new (element: HTMLElement, options: MapOptions) => GoogleMapInstance;
     LatLngBounds: new () => {
       extend: (point: LatLngLiteral) => void;
     };
-    Marker: new (options: {
-      map: GoogleMapInstance;
-      position: LatLngLiteral;
-      title?: string;
-    }) => GoogleMarkerInstance;
-    event: {
-      clearInstanceListeners: (instance: unknown) => void;
-    };
+    marker?: GoogleMarkerLibrary;
     places?: Partial<GooglePlacesLibrary>;
   };
 };
@@ -113,7 +103,7 @@ export function loadGoogleMaps(apiKey: string) {
       );
     };
 
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&v=weekly&libraries=places&loading=async&callback=${callbackName}`;
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&v=weekly&libraries=places,marker&loading=async&callback=${callbackName}`;
     script.async = true;
     script.defer = true;
     script.onerror = () => {

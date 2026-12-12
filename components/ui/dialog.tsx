@@ -7,9 +7,14 @@ export const Dialog = Modal.Root;
 export const DialogClose = Modal.Close;
 export const DialogTrigger = Modal.Trigger;
 
-export function DialogContent({ children, className, ...props }: Modal.Popup.Props) {
+export function DialogContent({
+  children,
+  className,
+  keepMounted,
+  ...props
+}: Modal.Popup.Props & Pick<Modal.Portal.Props, "keepMounted">) {
   return (
-    <Modal.Portal>
+    <Modal.Portal keepMounted={keepMounted}>
       <Modal.Backdrop className="fixed inset-0 z-50 bg-black/30" />
       <Modal.Popup className={cn("fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 space-y-4 bg-popover p-6 text-popover-foreground shadow-lg", className)} {...props}>
         {children}
