@@ -1,42 +1,39 @@
 'use client';
 
 import type { ReactElement } from "react";
-import { useId, useCallback, useState } from "react";
-
-import { FieldLabel as Label } from "../../ui/field";
-import { cn } from "@/lib/utils";
+import { useState } from "react";
 
 type SwitchButtonProps = {
   checked?: boolean;
   accessibleLabel: string;
   labels: ReactElement[] | string[];
   onChange?: (checked: boolean) => void;
-  wrapperClassName?: string;
 };
 
-const SwitchButton =({accessibleLabel, labels, checked, onChange, wrapperClassName}: SwitchButtonProps) => {
-  const id = useId();
+const SwitchButton =({accessibleLabel, labels, checked, onChange}: SwitchButtonProps) => {
   const [uncontrolledChecked, setUncontrolledChecked] = useState(false);
   const isChecked = checked ?? uncontrolledChecked;
 
-  const handleChange = useCallback((nextChecked: boolean) => {
+  function toggle() {
+    const nextChecked = !isChecked;
     setUncontrolledChecked(nextChecked);
-    onChange?.(nextChecked)
-  }, [onChange]);
+    onChange?.(nextChecked);
+  }
 
   return (
-    <div className={cn("flex", "items-center", "gap-2", wrapperClassName)}>
-      <input
-        type="checkbox"
-        role="switch"
-        className="scrapbook-switch"
-        id={id}
-        aria-label={accessibleLabel}
-        checked={isChecked}
-        onChange={(event) => handleChange(event.target.checked)}
-      />
-        <Label htmlFor={id}>{isChecked ? labels[1] : labels[0]}</Label>
-    </div>
+    <button
+      type="button"
+      role="switch"
+      className="scrapbook-switch flex w-fit items-center gap-2"
+      aria-label={accessibleLabel}
+      aria-checked={isChecked}
+      onClick={toggle}
+    >
+      <span className="scrapbook-switch-track" aria-hidden="true" />
+      <span className="text-xs font-semibold uppercase tracking-wide" aria-hidden="true">
+        {isChecked ? labels[1] : labels[0]}
+      </span>
+    </button>
   )
 }
 

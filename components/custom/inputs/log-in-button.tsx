@@ -3,19 +3,20 @@
 import { Button } from "../../ui/button";
 
 type LogInButtonProps = {
-  isSignedUp: boolean;
+  isOpening: boolean;
   onClick: () => void;
 };
 
-export default function LogInButton({ isSignedUp, onClick }: LogInButtonProps) {
+export default function LogInButton({ isOpening, onClick }: LogInButtonProps) {
   return (
     <Button
       type="button"
+      aria-controls="scrapbook-fields"
       onClick={onClick}
       variant="link"
-      className="p-0 justify-start opacity-50 no-underline hover:underline hover:opacity-100"
+      className="justify-start p-0 text-foreground no-underline hover:underline"
     >
-      {isSignedUp ? "Create a new scrapbook." : "Already have a scrapbook?"}
+      {isOpening ? "Create a new scrapbook" : "Already have a scrapbook?"}
     </Button>
   );
 }

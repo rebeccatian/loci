@@ -1,96 +1,45 @@
-import type { ChangeEvent, ComponentProps, KeyboardEvent } from "react";
-import { TriangleIcon } from "@phosphor-icons/react";
+import { OTPField } from "@base-ui/react/otp-field";
+import type { ComponentProps } from "react";
 
-import { Button } from "../../ui/button";
 import { Input } from "../../ui/field";
+import { cn } from "@/lib/utils";
 
-const MIN_VALUE = 0;
-const MAX_VALUE = 9;
+export const PASSCODE_LENGTH = 4;
+
+const digitPositions = Array.from({ length: PASSCODE_LENGTH }, (_, index) => index);
 
 type NumberInputProps = Pick<
   ComponentProps<typeof Input>,
-  "id" | "value"
+  "id" | "aria-describedby" | "aria-invalid"
 > & {
-  onChange: (value: number) => void;
+  value: string;
+  onChange: (value: string) => void;
 };
 
-const NumberInput = ({
+export default function NumberInput({
+  "aria-invalid": isInvalid,
   onChange,
-  id,
-  value
-} : NumberInputProps) => {
-  const numericValue = Number(value) || MIN_VALUE;
-
-  const updateValue = (newValue: number) => {
-    onChange(Math.min(Math.max(newValue, MIN_VALUE), MAX_VALUE));
-  };
-
-  const incrementValue = () => {
-    updateValue(numericValue >= MAX_VALUE ? MIN_VALUE : numericValue + 1);
-  };
-
-  const decrementValue = () => {
-    updateValue(numericValue <= MIN_VALUE ? MAX_VALUE : numericValue - 1);
-  };
-
-  const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const nextDigit = event.currentTarget.value.replace(/\D/g, "").at(-1);
-    updateValue(nextDigit ? Number(nextDigit) : MIN_VALUE);
-  };
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (/^\d$/.test(event.key)) {
-      event.preventDefault();
-      updateValue(Number(event.key));
-      return;
-    }
-
-    if (event.key === "Backspace" || event.key === "Delete") {
-      event.preventDefault();
-      updateValue(MIN_VALUE);
-    }
-  };
-
+  ...fieldProps
+}: NumberInputProps) {
   return (
-    <div className="flex gap-4 items-center">
-      <div className="flex flex-col items-center gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          aria-label="Decrement"
-          aria-controls={id}
-          onClick={decrementValue}
-        >
-          <TriangleIcon />
-        </Button>
-        <Input
-          id={id}
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]"
-          maxLength={1}
-          value={String(numericValue)}
-          required
-          className="w-10 text-center [appearance:textfield]"
-          onFocus={(event) => event.currentTarget.select()}
-          onKeyDown={handleKeyDown}
-          onChange={handleInputChange}
+    <OTPField.Root
+      {...fieldProps}
+      length={PASSCODE_LENGTH}
+      validationType="numeric"
+      autoComplete="off"
+      required
+      onValueChange={onChange}
+      className="flex gap-4"
+    >
+      {digitPositions.map((index) => (
+        <OTPField.Input
+          key={index}
+          render={<Input />}
+          aria-invalid={isInvalid}
+          aria-label={index === 0 ? undefined : `PIN digit ${index + 1} of ${PASSCODE_LENGTH}`}
+          className="w-10 text-center"
         />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          aria-label="Increase"
-          aria-controls={id}
-          onClick={incrementValue}
-          className="rotate-180"
-        >
-          <TriangleIcon />
-        </Button>
-      </div>
-    </div>
+      ))}
+    </OTPField.Root>
   );
-};
-
-export default NumberInput;
+}
