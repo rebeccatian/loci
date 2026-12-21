@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { FieldLabel as Label } from "@/components/ui/field";
 import { DialogTrigger } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import type { SavedMemory } from "./modal/memory-types";
 import MapModal from "./modal/map-modal";
 import { useMemoriesState } from "../memories-context";
 import { type GoogleMapInstance, loadGoogleMaps } from "@/lib/google-maps";
@@ -14,11 +15,13 @@ import { type GoogleMapInstance, loadGoogleMaps } from "@/lib/google-maps";
 type GoogleMapDisplayProps = {
   apiKey: string;
   mapId: string;
+  selectedMemory?: SavedMemory;
+  onSelect: (id: string) => void;
 };
 
 const defaultCenter = { lat: 40.7128, lng: -74.006 };
 
-export default function GoogleMapDisplay({ apiKey, mapId }: GoogleMapDisplayProps) {
+export default function GoogleMapDisplay({ apiKey, mapId, selectedMemory, onSelect }: GoogleMapDisplayProps) {
   const {
     memories,
     isLoadingMemories,
@@ -28,12 +31,10 @@ export default function GoogleMapDisplay({ apiKey, mapId }: GoogleMapDisplayProp
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<GoogleMapInstance | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [selectedMemoryId, setSelectedMemoryId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const visibleError = apiKey ? (error ?? memoriesError) : "Google Maps API key is missing.";
   const isInitialLoading = !visibleError && (!map || isLoadingMemories);
   const showWelcome = !isInitialLoading && memories.length === 0;
-  const selectedMemory = memories.find((memory) => memory.id === selectedMemoryId);
 
   useEffect(() => {
     let isMounted = true;
@@ -93,7 +94,7 @@ export default function GoogleMapDisplay({ apiKey, mapId }: GoogleMapDisplayProp
         title: location.label,
         gmpClickable: true,
       });
-      const openMemory = () => setSelectedMemoryId(id);
+      const openMemory = () => onSelect(id);
       marker.addEventListener("gmp-click", openMemory);
 
       return () => {
@@ -113,10 +114,17 @@ export default function GoogleMapDisplay({ apiKey, mapId }: GoogleMapDisplayProp
     return () => {
       removeMarkers.forEach((removeMarker) => removeMarker());
     };
-  }, [map, memories]);
+  }, [map, memories, onSelect]);
 
   useEffect(() => {
-    if (map && lastSavedMemory) {
+    if (map && selectedMemory) {
+      const { lat, lng } = selectedMemory.location;
+      map.setCenter({ lat, lng });
+    }
+  }, [map, selectedMemory]);
+
+  useEffect(() => {
+    if (map && lastSavedMemory?.variant === "edit") {
       const { lat, lng } = lastSavedMemory.location;
       map.setCenter({ lat, lng });
       map.setZoom(13);
@@ -162,18 +170,6 @@ export default function GoogleMapDisplay({ apiKey, mapId }: GoogleMapDisplayProp
           </div>
         )}
       </div>
-      {selectedMemory && (
-        <MapModal
-          key={selectedMemory.id}
-          apiKey={apiKey}
-          variant="view"
-          memory={selectedMemory}
-          open
-          onOpenChange={(open) => {
-            if (!open) setSelectedMemoryId(null);
-          }}
-        />
-      )}
       <div
         ref={mapContainerRef}
         className="absolute inset-0 z-0"

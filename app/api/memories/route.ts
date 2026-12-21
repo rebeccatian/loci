@@ -28,6 +28,7 @@ export async function POST(request: Request) {
     createdAt: new Date().toISOString(),
     variant: body.variant,
     place: body.place,
+    memoryDate: body.memoryDate,
     location: body.location,
     description: body.description,
     attachments: body.attachments,

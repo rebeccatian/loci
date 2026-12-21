@@ -24,6 +24,7 @@ export type SavedMemory = {
   updatedAt?: string;
   variant: "create" | "edit";
   place: string;
+  memoryDate: string;
   description: string;
   location: MemoryLocation;
   attachments: SerializedAttachment[];
@@ -32,6 +33,7 @@ export type SavedMemory = {
 export type MemoryMutationInput = {
   variant: "create" | "edit";
   place: string;
+  memoryDate: string;
   description: string;
   location: MemoryLocation | null;
   attachments: SerializedAttachment[];
