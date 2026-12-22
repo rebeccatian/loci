@@ -6,17 +6,12 @@ import {
   loadPlacesLibrary,
 } from "@/lib/google-maps";
 
+import type { MemoryLocation } from "@/lib/memory";
+
 export type PlaceAutocompleteOptions = {
   apiKey: string;
-  onChange: (value: string) => void;
-  onPlaceSelect: (place: {
-    label: string;
-    placeId: string;
-    location: { lat: number; lng: number };
-  }) => void;
-  onValidChange: (isValid: boolean) => void;
-  initialValue: string;
-  initiallyValid: boolean;
+  value: MemoryLocation | null;
+  onChange: (value: MemoryLocation | null) => void;
   required?: boolean;
 };
 
@@ -37,16 +32,13 @@ export function predictionLabel(prediction: GooglePlacePrediction) {
 
 export function usePlaceAutocomplete({
   apiKey,
-  initialValue,
-  initiallyValid,
+  value,
   required,
   suggestionsRequested,
   onChange,
-  onPlaceSelect,
-  onValidChange,
 }: PlaceAutocompleteOptions & { suggestionsRequested: boolean }) {
-  const [input, setInput] = useState(initialValue);
-  const [acceptedValue, setAcceptedValue] = useState(initiallyValid ? initialValue : null);
+  const [input, setInput] = useState(value?.label ?? "");
+  const lastSelection = useRef(value);
   const [showValidation, setShowValidation] = useState(false);
   const [request, setRequest] = useState<RequestState>(idle);
   const token = useRef<GoogleAutocompleteSessionToken | null>(null);
@@ -54,7 +46,7 @@ export function usePlaceAutocomplete({
 
   const query = input.trim();
   const hasSearchText = hasLetterOrNumber.test(query);
-  const isValid = input === acceptedValue;
+  const isValid = value !== null;
   const resolving = request.status === "resolving-place";
   const showSuggestions = Boolean(apiKey && suggestionsRequested && !resolving && !isValid && hasSearchText);
   const predictions = showSuggestions && request.status === "suggestions" ? request.predictions : emptyPredictions;
@@ -123,8 +115,7 @@ export function usePlaceAutocomplete({
     setRequest(idle);
     setShowValidation(false);
     setInput(value);
-    onChange(value);
-    onValidChange(value === acceptedValue);
+    onChange(value === lastSelection.current?.label ? lastSelection.current : null);
   }
 
   function clearSuggestions() {
@@ -136,7 +127,7 @@ export function usePlaceAutocomplete({
     token.current = null;
     setRequest({ status: "resolving-place" });
     setShowValidation(false);
-    onValidChange(false);
+    onChange(null);
 
     try {
       const place = prediction.toPlace();
@@ -147,11 +138,9 @@ export function usePlaceAutocomplete({
       const label = place.formattedAddress || predictionLabel(prediction);
       const location = { lat: place.location.lat(), lng: place.location.lng() };
       setInput(label);
-      setAcceptedValue(label);
       setRequest(idle);
-      onChange(label);
-      onPlaceSelect({ label, placeId: prediction.placeId, location });
-      onValidChange(true);
+      lastSelection.current = { label, placeId: prediction.placeId, ...location };
+      onChange(lastSelection.current);
     } catch {
       if (version === selectionVersion.current) setRequest({ status: "place-error" });
     }

@@ -1,135 +1,35 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
 import { FieldLabel as Label } from "@/components/ui/field";
 import { DialogTrigger } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
-import type { SavedMemory } from "./modal/memory-types";
+import { useMapCamera, type MapSelection } from "../hooks/use-map-camera";
 import MapModal from "./modal/map-modal";
-import { useMemoriesState } from "../memories-context";
-import { type GoogleMapInstance, loadGoogleMaps } from "@/lib/google-maps";
+import { useMemories } from "../hooks/use-memories";
+import { useGoogleMap } from "../hooks/use-google-map";
+import { useMemoryMarkers } from "../hooks/use-memory-markers";
 
 type GoogleMapDisplayProps = {
   apiKey: string;
   mapId: string;
-  selectedMemory?: SavedMemory;
+  selection: MapSelection | null;
   onSelect: (id: string) => void;
 };
 
-const defaultCenter = { lat: 40.7128, lng: -74.006 };
-
-export default function GoogleMapDisplay({ apiKey, mapId, selectedMemory, onSelect }: GoogleMapDisplayProps) {
-  const {
-    memories,
-    isLoadingMemories,
-    memoriesError,
-    lastSavedMemory,
-  } = useMemoriesState();
-  const mapContainerRef = useRef<HTMLDivElement>(null);
-  const [map, setMap] = useState<GoogleMapInstance | null>(null);
+export default function GoogleMapDisplay({ apiKey, mapId, selection, onSelect }: GoogleMapDisplayProps) {
+  const { data: memories = [], isPending, error } = useMemories();
+  const { mapContainerRef, map, error: mapError } = useGoogleMap(apiKey, mapId);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const visibleError = apiKey ? (error ?? memoriesError) : "Google Maps API key is missing.";
-  const isInitialLoading = !visibleError && (!map || isLoadingMemories);
-  const showWelcome = !isInitialLoading && memories.length === 0;
+  const visibleError = mapError ?? error?.message;
+  const isInitialLoading = !visibleError && (!map || isPending);
+  const showWelcome = !isInitialLoading && !error && memories.length === 0;
 
-  useEffect(() => {
-    let isMounted = true;
-
-    if (!apiKey) {
-      return;
-    }
-
-    loadGoogleMaps(apiKey)
-      .then(() => {
-        if (!isMounted || !mapContainerRef.current) {
-          return;
-        }
-
-        const maps = window.google?.maps;
-        if (!maps?.marker?.AdvancedMarkerElement) {
-          throw new Error("Google Maps markers could not be loaded.");
-        }
-
-        const nextMap = new maps.Map(mapContainerRef.current, {
-          center: defaultCenter,
-          mapId,
-          zoom: 12,
-          disableDefaultUI: true,
-          zoomControl: true,
-          mapTypeControl: false,
-          streetViewControl: false,
-          fullscreenControl: false,
-        });
-        setMap(nextMap);
-      })
-      .catch((loadError: Error) => {
-        if (isMounted) {
-          setError(loadError.message);
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [apiKey, mapId]);
-
-  useEffect(() => {
-    const maps = window.google?.maps;
-    if (!map || !maps?.marker || memories.length === 0) {
-      return;
-    }
-
-    const { AdvancedMarkerElement } = maps.marker;
-    const bounds = new maps.LatLngBounds();
-    const removeMarkers = memories.map(({ id, location }) => {
-      const position = { lat: location.lat, lng: location.lng };
-      bounds.extend(position);
-      const marker = new AdvancedMarkerElement({
-        map,
-        position,
-        title: location.label,
-        gmpClickable: true,
-      });
-      const openMemory = () => onSelect(id);
-      marker.addEventListener("gmp-click", openMemory);
-
-      return () => {
-        marker.removeEventListener("gmp-click", openMemory);
-        marker.map = null;
-      };
-    });
-
-    if (memories.length === 1) {
-      const { lat, lng } = memories[0].location;
-      map.setCenter({ lat, lng });
-      map.setZoom(13);
-    } else {
-      map.fitBounds(bounds, 72);
-    }
-
-    return () => {
-      removeMarkers.forEach((removeMarker) => removeMarker());
-    };
-  }, [map, memories, onSelect]);
-
-  useEffect(() => {
-    if (map && selectedMemory) {
-      const { lat, lng } = selectedMemory.location;
-      map.setCenter({ lat, lng });
-    }
-  }, [map, selectedMemory]);
-
-  useEffect(() => {
-    if (map && lastSavedMemory?.variant === "edit") {
-      const { lat, lng } = lastSavedMemory.location;
-      map.setCenter({ lat, lng });
-      map.setZoom(13);
-    }
-  }, [map, lastSavedMemory]);
+  useMemoryMarkers(map, memories, onSelect);
+  useMapCamera(map, memories, selection);
 
   return (
     <section className={`relative min-h-0 w-full flex-1 overflow-hidden border bg-muted ${showWelcome ? "border-neutral-500" : "border-border"}`}>

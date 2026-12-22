@@ -2,38 +2,11 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-type MemoryAttachment = {
-  id: string;
-  name: string;
-  type: string;
-  size: number;
-  lastModified: number;
-  dataUrl: string;
-};
-
-export type MemoryRequest = {
-  variant: "create" | "edit";
-  place: string;
-  memoryDate: string;
-  location: {
-    label: string;
-    placeId: string;
-    lat: number;
-    lng: number;
-  } | null;
-  description: string;
-  attachments: MemoryAttachment[];
-};
-
-export type SavedMemory = MemoryRequest & {
-  id: string;
-  createdAt: string;
-  updatedAt?: string;
-};
+import { memoryLimits, type MemoryRequest, type SavedMemory } from "@/lib/memory";
 
 const dataDirectory = path.join(process.cwd(), "data");
 const memoriesFilePath = path.join(dataDirectory, "memories.json");
-const descriptionMaxLength = 250;
+const { descriptionLength: descriptionMaxLength, photos, photoSize } = memoryLimits;
 let pendingMutation = Promise.resolve();
 
 export async function readMemories() {
@@ -108,16 +81,16 @@ export function validateMemory(body: MemoryRequest) {
     return "Attachments must be an array.";
   }
 
-  if (body.attachments.length > 6) {
-    return "Only 6 images are allowed.";
+  if (body.attachments.length > photos) {
+    return `Only ${photos} images are allowed.`;
   }
 
   if (body.attachments.some((attachment) => !attachment.type.startsWith("image/"))) {
     return "Only image files are allowed.";
   }
 
-  if (body.attachments.some((attachment) => attachment.size > 10 * 1024 * 1024)) {
-    return "Images must be 10MB or smaller.";
+  if (body.attachments.some((attachment) => attachment.size > photoSize)) {
+    return `Images must be ${photoSize / 1024 ** 2}MB or smaller.`;
   }
 
   return null;

@@ -5,10 +5,10 @@ import Image from "next/image";
 import { XIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
-import { type EditableAttachment } from "./memory-types";
+import { attachmentId, memoryLimits, type EditableAttachment } from "@/lib/memory";
 
-const maxFileCount = 6;
-const maxFileSize = 10 * 1024 * 1024;
+const { photos: maxFileCount, photoSize: maxFileSize } = memoryLimits;
+const sizeLabel = `${maxFileSize / 1024 ** 2}MB`;
 
 type PreviewFile = {
   attachment: EditableAttachment;
@@ -77,7 +77,7 @@ function MemoryUploadDropzone({
       return true;
     });
     const filesToAdd = uniqueFiles.slice(0, maxFileCount - attachments.length).map((file) => ({
-      id: `${file.name}-${file.lastModified}-${file.size}`,
+      id: attachmentId(file),
       name: file.name,
       type: file.type,
       size: file.size,
@@ -94,7 +94,7 @@ function MemoryUploadDropzone({
     }
 
     if (validFiles.length < imageFiles.length) {
-      setFileError("Some images were larger than 10MB and were not added.");
+      setFileError(`Some images were larger than ${sizeLabel} and were not added.`);
       return;
     }
 
@@ -104,7 +104,7 @@ function MemoryUploadDropzone({
     }
 
     if (attachments.length + validFiles.length > maxFileCount) {
-      setFileError("Max limit reached. Only 6 photos can be uploaded.");
+      setFileError(`Max limit reached. Only ${maxFileCount} photos can be uploaded.`);
       return;
     }
 
@@ -148,7 +148,7 @@ function MemoryUploadDropzone({
         </ul>
       )}
       {!hasReachedFileLimit && <Button variant="outline" onClick={openFilePicker}>{attachments.length ? "Add more photos" : "Browse photos"}</Button>}
-      <p className="text-xs">Images up to 10MB each</p>
+      <p className="text-xs">Images up to {sizeLabel} each</p>
       <p role="status" className="text-xs text-destructive empty:hidden">{fileError}</p>
     </div>
   );
