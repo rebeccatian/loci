@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { memo } from "react";
 
-import { type SerializedAttachment } from "./memory-types";
+import { memoryLimits, type SerializedAttachment } from "@/lib/memory";
 
 type MemoryImageGridProps = {
   attachments: SerializedAttachment[];
@@ -16,7 +16,7 @@ function MemoryImageGrid({ attachments }: MemoryImageGridProps) {
 
   return (
     <div className="grid grid-cols-3 gap-1.5 p-1.5">
-      {attachments.slice(0, 6).map((attachment) => (
+      {attachments.slice(0, memoryLimits.photos).map((attachment) => (
         <div key={attachment.id} className="group relative aspect-square overflow-hidden bg-muted">
           <Image
             src={attachment.dataUrl}

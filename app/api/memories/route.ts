@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
+import type { MemoryRequest, SavedMemory } from "@/lib/memory";
 import {
-  type MemoryRequest,
-  type SavedMemory,
   mutateMemories,
   readMemories,
   validateMemory,
