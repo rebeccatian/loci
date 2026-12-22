@@ -4,7 +4,7 @@ import { type ComponentProps, useCallback, useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { DialogClose, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldGroup, FieldLabel, Textarea } from "@/components/ui/field";
+import { Field, FieldDescription, FieldGroup, FieldLabel, Input, Textarea } from "@/components/ui/field";
 import DeleteMemoryButton from "./delete-memory-button";
 import PlaceAutocompleteInput from "./places-autocomplete";
 import { useMemoriesActions } from "../../memories-context";
@@ -27,6 +27,11 @@ type MemoryFormProps = {
 
 type FormSubmitHandler = NonNullable<ComponentProps<"form">["onSubmit"]>;
 const descriptionMaxLength = 250;
+
+function today() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
 
 async function serializeAttachment(attachment: EditableAttachment) {
   const { file } = attachment;
@@ -56,6 +61,8 @@ async function serializeAttachment(attachment: EditableAttachment) {
 export default function MemoryForm({ apiKey, memory, onSave, onCancelEdit, onDeleted }: MemoryFormProps) {
   const { createMemory, updateMemory, isSavingMemory } = useMemoriesActions();
   const isExistingMemory = Boolean(memory);
+  const dateId = useId();
+  const [memoryDate, setMemoryDate] = useState(() => memory?.memoryDate ?? today());
   const descriptionId = useId();
   const [place, setPlace] = useState(memory?.place ?? "");
   const [location, setLocation] = useState<MemoryLocation | null>(memory?.location ?? null);
@@ -95,6 +102,7 @@ export default function MemoryForm({ apiKey, memory, onSave, onCancelEdit, onDel
       const memoryPayload: MemoryMutationInput = {
         variant: memory ? "edit" : "create",
         place,
+        memoryDate,
         location,
         description,
         attachments: serializedAttachments,
@@ -105,6 +113,7 @@ export default function MemoryForm({ apiKey, memory, onSave, onCancelEdit, onDel
 
       if (!memory) {
         setPlace("");
+        setMemoryDate(today());
         setLocation(null);
         setIsPlaceValid(false);
         setDescription("");
@@ -139,6 +148,16 @@ export default function MemoryForm({ apiKey, memory, onSave, onCancelEdit, onDel
             autoFocus
             required
           />
+          <Field>
+            <FieldLabel htmlFor={dateId}>Date</FieldLabel>
+            <Input
+              id={dateId}
+              type="date"
+              value={memoryDate}
+              onChange={(event) => setMemoryDate(event.currentTarget.value)}
+              required
+            />
+          </Field>
           <Field>
             <div className="flex items-center justify-between gap-4">
               <FieldLabel htmlFor={descriptionId}>Short description of what, why, when, & how</FieldLabel>

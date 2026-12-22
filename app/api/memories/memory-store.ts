@@ -14,6 +14,7 @@ type MemoryAttachment = {
 export type MemoryRequest = {
   variant: "create" | "edit";
   place: string;
+  memoryDate: string;
   location: {
     label: string;
     placeId: string;
@@ -79,6 +80,16 @@ async function writeMemories(memories: SavedMemory[]) {
 export function validateMemory(body: MemoryRequest) {
   if (!body.place?.trim()) {
     return "Place is required.";
+  }
+
+  const date = body.memoryDate;
+  if (
+    typeof date !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    !Number.isFinite(Date.parse(date)) ||
+    new Date(date).toISOString().slice(0, 10) !== date
+  ) {
+    return "A valid memory date is required.";
   }
 
   if (body.description.length > descriptionMaxLength) {

@@ -30,6 +30,7 @@ export async function PUT(
       ...memories[memoryIndex],
       variant: "edit",
       place: body.place,
+      memoryDate: body.memoryDate,
       location: body.location,
       description: body.description,
       attachments: body.attachments,

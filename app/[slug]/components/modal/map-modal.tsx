@@ -52,7 +52,10 @@ const MapModal = ({ apiKey, variant, memory, open, onOpenChange, trigger }: MapM
         {!isEditing && currentMemory ? (
           <>
             <DialogHeader className="flex w-full shrink-0 flex-col items-start justify-between gap-4 pe-12 sm:flex-row">
-              <DialogTitle className="min-w-0 wrap-break-word">{currentMemory.place}</DialogTitle>
+              <div className="min-w-0">
+                <DialogTitle className="wrap-break-word">{currentMemory.place}</DialogTitle>
+                <time dateTime={currentMemory.memoryDate}>{currentMemory.memoryDate}</time>
+              </div>
               <div className="flex flex-wrap gap-2 sm:shrink-0">
                 <Button
                   ref={(button) => {

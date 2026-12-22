@@ -40,6 +40,7 @@ function isMappableMemory(memory: SavedMemory) {
 function normalizeMemory(memory: SavedMemory) {
   return {
     ...memory,
+    memoryDate: memory.memoryDate ?? memory.createdAt.slice(0, 10),
     attachments: memory.attachments.map((attachment) => ({
       ...attachment,
       id:
