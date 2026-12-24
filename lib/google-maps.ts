@@ -33,7 +33,9 @@ export type GooglePlacePrediction = {
   toPlace: () => GooglePlace;
 };
 
-export type GoogleAutocompleteSessionToken = InstanceType<GooglePlacesLibrary["AutocompleteSessionToken"]>;
+export type GoogleAutocompleteSessionToken = InstanceType<
+  GooglePlacesLibrary["AutocompleteSessionToken"]
+>;
 
 export type GoogleMapInstance = {
   fitBounds: (bounds: unknown, padding?: number) => void;
@@ -56,7 +58,9 @@ type GooglePlacesLibrary = {
     fetchAutocompleteSuggestions: (request: {
       input: string;
       sessionToken: GoogleAutocompleteSessionToken;
-    }) => Promise<{ suggestions: { placePrediction: GooglePlacePrediction | null }[] }>;
+    }) => Promise<{
+      suggestions: { placePrediction: GooglePlacePrediction | null }[];
+    }>;
   };
 };
 
@@ -98,8 +102,8 @@ export function loadGoogleMaps(apiKey: string) {
     window.gm_authFailure = () => {
       reject(
         new Error(
-          "Google Maps rejected the API key. Check that Maps JavaScript API and Places API are enabled and localhost is allowed in the key restrictions."
-        )
+          "Google Maps rejected the API key. Check that Maps JavaScript API and Places API are enabled and localhost is allowed in the key restrictions.",
+        ),
       );
     };
 
@@ -110,8 +114,8 @@ export function loadGoogleMaps(apiKey: string) {
       window.googleMapsScriptLoading = undefined;
       reject(
         new Error(
-          "Google Maps could not be loaded. Check browser privacy blockers, network access, and key referrer restrictions."
-        )
+          "Google Maps could not be loaded. Check browser privacy blockers, network access, and key referrer restrictions.",
+        ),
       );
     };
 
@@ -128,10 +132,13 @@ export async function loadPlacesLibrary(apiKey: string) {
     return window.google.maps.importLibrary("places");
   }
 
-  const { AutocompleteSuggestion, AutocompleteSessionToken } = window.google?.maps.places ?? {};
+  const { AutocompleteSuggestion, AutocompleteSessionToken } =
+    window.google?.maps.places ?? {};
   if (AutocompleteSuggestion && AutocompleteSessionToken) {
     return { AutocompleteSuggestion, AutocompleteSessionToken };
   }
 
-  throw new Error("Google Places could not be loaded. Make sure Places API (New) is enabled.");
+  throw new Error(
+    "Google Places could not be loaded. Make sure Places API (New) is enabled.",
+  );
 }

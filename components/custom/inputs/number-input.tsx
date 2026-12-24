@@ -5,7 +5,10 @@ import { Input } from "../../ui/field";
 
 export const PASSCODE_LENGTH = 4;
 
-const digitPositions = Array.from({ length: PASSCODE_LENGTH }, (_, index) => index);
+const digitPositions = Array.from(
+  { length: PASSCODE_LENGTH },
+  (_, index) => index,
+);
 
 type NumberInputProps = Pick<
   ComponentProps<typeof Input>,
@@ -35,7 +38,11 @@ export default function NumberInput({
           key={index}
           render={<Input />}
           aria-invalid={isInvalid}
-          aria-label={index === 0 ? undefined : `PIN digit ${index + 1} of ${PASSCODE_LENGTH}`}
+          aria-label={
+            index === 0
+              ? undefined
+              : `PIN digit ${index + 1} of ${PASSCODE_LENGTH}`
+          }
           className="w-10 text-center"
         />
       ))}

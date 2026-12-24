@@ -48,13 +48,19 @@ export function usePlaceAutocomplete({
   const hasSearchText = hasLetterOrNumber.test(query);
   const isValid = value !== null;
   const resolving = request.status === "resolving-place";
-  const showSuggestions = Boolean(apiKey && suggestionsRequested && !resolving && !isValid && hasSearchText);
-  const predictions = showSuggestions && request.status === "suggestions" ? request.predictions : emptyPredictions;
+  const showSuggestions = Boolean(
+    apiKey && suggestionsRequested && !resolving && !isValid && hasSearchText,
+  );
+  const predictions =
+    showSuggestions && request.status === "suggestions"
+      ? request.predictions
+      : emptyPredictions;
 
   let suggestionMessage = "";
   if (showSuggestions) {
     if (request.status === "search-error") {
-      suggestionMessage = "Couldn’t load suggestions. Edit your search to try again.";
+      suggestionMessage =
+        "Couldn’t load suggestions. Edit your search to try again.";
     } else if (request.status !== "suggestions") {
       suggestionMessage = "Searching for places…";
     } else if (!predictions.length) {
@@ -73,9 +79,12 @@ export function usePlaceAutocomplete({
     error = "Choose a location from the suggestions.";
   }
 
-  useEffect(() => () => {
-    selectionVersion.current += 1;
-  }, []);
+  useEffect(
+    () => () => {
+      selectionVersion.current += 1;
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!showSuggestions) return;
@@ -83,17 +92,21 @@ export function usePlaceAutocomplete({
     let canceled = false;
     const timer = window.setTimeout(async () => {
       try {
-        const { AutocompleteSessionToken, AutocompleteSuggestion } = await loadPlacesLibrary(apiKey);
+        const { AutocompleteSessionToken, AutocompleteSuggestion } =
+          await loadPlacesLibrary(apiKey);
         if (canceled) return;
 
         token.current ??= new AutocompleteSessionToken();
-        const { suggestions } = await AutocompleteSuggestion.fetchAutocompleteSuggestions({
-          input: input.trim(),
-          sessionToken: token.current,
-        });
+        const { suggestions } =
+          await AutocompleteSuggestion.fetchAutocompleteSuggestions({
+            input: input.trim(),
+            sessionToken: token.current,
+          });
 
         if (!canceled) {
-          const predictions = suggestions.flatMap(({ placePrediction }) => placePrediction ? [placePrediction] : []);
+          const predictions = suggestions.flatMap(({ placePrediction }) =>
+            placePrediction ? [placePrediction] : [],
+          );
           setRequest({ status: "suggestions", predictions });
         }
       } catch {
@@ -115,11 +128,17 @@ export function usePlaceAutocomplete({
     setRequest(idle);
     setShowValidation(false);
     setInput(value);
-    onChange(value === lastSelection.current?.label ? lastSelection.current : null);
+    onChange(
+      value === lastSelection.current?.label ? lastSelection.current : null,
+    );
   }
 
   function clearSuggestions() {
-    setRequest((current) => current.status === "suggestions" || current.status === "search-error" ? idle : current);
+    setRequest((current) =>
+      current.status === "suggestions" || current.status === "search-error"
+        ? idle
+        : current,
+    );
   }
 
   async function selectPlace(prediction: GooglePlacePrediction) {
@@ -139,10 +158,15 @@ export function usePlaceAutocomplete({
       const location = { lat: place.location.lat(), lng: place.location.lng() };
       setInput(label);
       setRequest(idle);
-      lastSelection.current = { label, placeId: prediction.placeId, ...location };
+      lastSelection.current = {
+        label,
+        placeId: prediction.placeId,
+        ...location,
+      };
       onChange(lastSelection.current);
     } catch {
-      if (version === selectionVersion.current) setRequest({ status: "place-error" });
+      if (version === selectionVersion.current)
+        setRequest({ status: "place-error" });
     }
   }
 

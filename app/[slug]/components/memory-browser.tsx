@@ -36,10 +36,14 @@ export default function MemoryBrowser({ apiKey, mapId }: MemoryBrowserProps) {
         ))}
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-1 gap-4 md:grid-cols-[1fr_2fr]">
-        <div className={`col-start-1 row-start-1 overflow-y-auto ${view === "Map" ? "max-md:invisible" : ""}`}>
+        <div
+          className={`col-start-1 row-start-1 overflow-y-auto ${view === "Map" ? "max-md:invisible" : ""}`}
+        >
           <MemoryTimeline selectedId={selectedId} onSelect={selectMemory} />
         </div>
-        <div className={`col-start-1 row-start-1 flex min-w-0 md:col-start-2 ${view === "Entries" ? "max-md:invisible" : ""}`}>
+        <div
+          className={`col-start-1 row-start-1 flex min-w-0 md:col-start-2 ${view === "Entries" ? "max-md:invisible" : ""}`}
+        >
           <GoogleMapDisplay
             apiKey={apiKey}
             mapId={mapId}

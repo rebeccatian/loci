@@ -2,11 +2,19 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { memoryLimits, type MemoryRequest, type SavedMemory } from "@/lib/memory";
+import {
+  memoryLimits,
+  type MemoryRequest,
+  type SavedMemory,
+} from "@/lib/memory";
 
 const dataDirectory = path.join(process.cwd(), "data");
 const memoriesFilePath = path.join(dataDirectory, "memories.json");
-const { descriptionLength: descriptionMaxLength, photos, photoSize } = memoryLimits;
+const {
+  descriptionLength: descriptionMaxLength,
+  photos,
+  photoSize,
+} = memoryLimits;
 let pendingMutation = Promise.resolve();
 
 export async function readMemories() {
@@ -22,7 +30,9 @@ export async function readMemories() {
   }
 }
 
-export function mutateMemories<T>(mutate: (memories: SavedMemory[]) => T | undefined) {
+export function mutateMemories<T>(
+  mutate: (memories: SavedMemory[]) => T | undefined,
+) {
   const mutation = pendingMutation.then(async () => {
     const memories = await readMemories();
     const result = mutate(memories);
@@ -33,16 +43,26 @@ export function mutateMemories<T>(mutate: (memories: SavedMemory[]) => T | undef
 
     return result;
   });
-  pendingMutation = mutation.then(() => {}, () => {});
+  pendingMutation = mutation.then(
+    () => {},
+    () => {},
+  );
   return mutation;
 }
 
 async function writeMemories(memories: SavedMemory[]) {
   await mkdir(dataDirectory, { recursive: true });
-  const temporaryPath = path.join(dataDirectory, `memories-${randomUUID()}.tmp`);
+  const temporaryPath = path.join(
+    dataDirectory,
+    `memories-${randomUUID()}.tmp`,
+  );
 
   try {
-    await writeFile(temporaryPath, `${JSON.stringify(memories, null, 2)}\n`, "utf-8");
+    await writeFile(
+      temporaryPath,
+      `${JSON.stringify(memories, null, 2)}\n`,
+      "utf-8",
+    );
     await rename(temporaryPath, memoriesFilePath);
   } catch (error) {
     await unlink(temporaryPath).catch(() => {});
@@ -85,7 +105,9 @@ export function validateMemory(body: MemoryRequest) {
     return `Only ${photos} images are allowed.`;
   }
 
-  if (body.attachments.some((attachment) => !attachment.type.startsWith("image/"))) {
+  if (
+    body.attachments.some((attachment) => !attachment.type.startsWith("image/"))
+  ) {
     return "Only image files are allowed.";
   }
 

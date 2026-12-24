@@ -16,10 +16,14 @@
 }
 
 :root {
-  --background: #F8E5BB;
+  --background: #f8e5bb;
   --foreground: oklch(0.147 0.004 49.3);
   --switch-unchecked-track: color-mix(in srgb, var(--foreground), white 15%);
-  --control-border: color-mix(in srgb, var(--switch-unchecked-track), white 7.5%);
+  --control-border: color-mix(
+    in srgb,
+    var(--switch-unchecked-track),
+    white 7.5%
+  );
   --popover: #fffaf2;
   --popover-foreground: oklch(0.147 0.004 49.3);
   --primary: #588931;
@@ -34,7 +38,8 @@
   body {
     @apply bg-background text-foreground;
   }
-  button:not(:disabled), [role="button"]:not(:disabled) {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
     cursor: pointer;
   }
   html {
@@ -56,7 +61,14 @@
     content: "";
     @apply absolute inset-s-0.5 top-0.5 size-3.5 bg-white transition-transform;
   }
-  .scrapbook-switch[aria-checked="true"] .scrapbook-switch-track { background: var(--primary); }
-  .scrapbook-switch[aria-checked="true"] .scrapbook-switch-track::after { transform: translateX(1rem); }
+  .scrapbook-switch[aria-checked="true"] .scrapbook-switch-track {
+    background: var(--primary);
+  }
+  .scrapbook-switch[aria-checked="true"] .scrapbook-switch-track::after {
+    transform: translateX(1rem);
+  }
 }
-:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

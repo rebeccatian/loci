@@ -10,11 +10,18 @@ export function FieldGroup({ className, ...props }: ComponentProps<"div">) {
 }
 
 export function FieldLabel({ className, ...props }: ComponentProps<"label">) {
-  return <label className={cn("text-xs font-semibold uppercase tracking-wide", className)} {...props} />;
+  return (
+    <label
+      className={cn("text-xs font-semibold uppercase tracking-wide", className)}
+      {...props}
+    />
+  );
 }
 
 export function FieldDescription({ className, ...props }: ComponentProps<"p">) {
-  return <p className={cn("text-sm text-muted-foreground", className)} {...props} />;
+  return (
+    <p className={cn("text-sm text-muted-foreground", className)} {...props} />
+  );
 }
 
 export function FieldError({ className, ...props }: ComponentProps<"p">) {
@@ -26,5 +33,7 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
 }
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
-  return <textarea className={cn("form-control min-h-16", className)} {...props} />;
+  return (
+    <textarea className={cn("form-control min-h-16", className)} {...props} />
+  );
 }

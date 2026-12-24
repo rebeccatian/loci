@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "format": "prettier --write app components lib"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
@@ -25,6 +26,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.2.12",
+    "prettier": "3.10.3",
     "tailwindcss": "^4",
     "typescript": "^6.0.0"
   }

@@ -1,4 +1,8 @@
-import { attachmentId, type MemoryRequest, type SavedMemory } from "@/lib/memory";
+import {
+  attachmentId,
+  type MemoryRequest,
+  type SavedMemory,
+} from "@/lib/memory";
 
 const endpoint = "/api/memories";
 
@@ -24,10 +28,17 @@ function normalize(memory: SavedMemory): SavedMemory {
 
 export const memoriesApi = {
   async list(signal: AbortSignal) {
-    const response = await request(endpoint, { signal }, "Saved memories could not be loaded.");
+    const response = await request(
+      endpoint,
+      { signal },
+      "Saved memories could not be loaded.",
+    );
     const memories: SavedMemory[] = await response.json();
     return memories
-      .filter(({ location }) => Number.isFinite(location?.lat) && Number.isFinite(location?.lng))
+      .filter(
+        ({ location }) =>
+          Number.isFinite(location?.lat) && Number.isFinite(location?.lng),
+      )
       .map(normalize);
   },
 
@@ -44,7 +55,7 @@ export const memoriesApi = {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       },
-      "Unable to save this memory."
+      "Unable to save this memory.",
     );
     return normalize(await response.json());
   },
@@ -53,7 +64,7 @@ export const memoriesApi = {
     await request(
       `${endpoint}/${encodeURIComponent(id)}`,
       { method: "DELETE" },
-      "Unable to delete this memory. Try again."
+      "Unable to delete this memory. Try again.",
     );
   },
 };

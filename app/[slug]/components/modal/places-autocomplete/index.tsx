@@ -71,7 +71,11 @@ export default function PlaceAutocompleteInput({
           onBlur={validateInput}
         />
         <Combobox.Portal>
-          <Combobox.Positioner align="start" sideOffset={4} className="z-60 w-(--anchor-width)">
+          <Combobox.Positioner
+            align="start"
+            sideOffset={4}
+            className="z-60 w-(--anchor-width)"
+          >
             <Combobox.Popup className="flex max-h-[min(15rem,var(--available-height))] flex-col border border-border bg-popover text-popover-foreground shadow-lg">
               <Combobox.Status className="text-sm text-muted-foreground not-empty:px-3 not-empty:py-2">
                 {suggestionMessage}
@@ -88,7 +92,10 @@ export default function PlaceAutocompleteInput({
                 )}
               </Combobox.List>
               {predictions.length > 0 && (
-                <div translate="no" className="shrink-0 border-t border-border px-3 py-1 text-end text-xs whitespace-nowrap text-[#5e5e5e]">
+                <div
+                  translate="no"
+                  className="shrink-0 border-t border-border px-3 py-1 text-end text-xs whitespace-nowrap text-[#5e5e5e]"
+                >
                   Google Maps
                 </div>
               )}
@@ -96,7 +103,9 @@ export default function PlaceAutocompleteInput({
           </Combobox.Positioner>
         </Combobox.Portal>
       </Combobox.Root>
-      <div role="status" className="sr-only">{resolving ? "Loading selected place…" : ""}</div>
+      <div role="status" className="sr-only">
+        {resolving ? "Loading selected place…" : ""}
+      </div>
       {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </Field>
   );

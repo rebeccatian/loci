@@ -13,7 +13,10 @@ function CopyLinkButton() {
       await navigator.clipboard.writeText(window.location.href);
       manager.add({ title: "Link copied successfully", type: "success" });
     } catch {
-      manager.add({ title: "Copy the link from your address bar.", type: "error" });
+      manager.add({
+        title: "Copy the link from your address bar.",
+        type: "error",
+      });
     }
   }
 

@@ -1,18 +1,12 @@
 import { NextResponse } from "next/server";
 import type { MemoryRequest, SavedMemory } from "@/lib/memory";
-import {
-  mutateMemories,
-  validateMemory,
-} from "../memory-store";
+import { mutateMemories, validateMemory } from "../memory-store";
 
 export const runtime = "nodejs";
 
 type MemoryRouteContext = { params: Promise<{ id: string }> };
 
-export async function PUT(
-  request: Request,
-  { params }: MemoryRouteContext
-) {
+export async function PUT(request: Request, { params }: MemoryRouteContext) {
   const { id } = await params;
   const body = (await request.json()) as MemoryRequest;
   const validationError = validateMemory(body);
@@ -46,7 +40,10 @@ export async function PUT(
   return NextResponse.json(updatedMemory);
 }
 
-export async function DELETE(_request: Request, { params }: MemoryRouteContext) {
+export async function DELETE(
+  _request: Request,
+  { params }: MemoryRouteContext,
+) {
   const { id } = await params;
 
   await mutateMemories((memories) => {
