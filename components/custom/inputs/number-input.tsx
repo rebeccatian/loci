@@ -2,7 +2,6 @@ import { OTPField } from "@base-ui/react/otp-field";
 import type { ComponentProps } from "react";
 
 import { Input } from "../../ui/field";
-import { cn } from "@/lib/utils";
 
 export const PASSCODE_LENGTH = 4;
 

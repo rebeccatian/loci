@@ -1,18 +1,22 @@
 'use client';
 
 import { useCallback, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import type { ReactNode, SubmitEvent } from "react";
 import { ArrowRightIcon, LockIcon, LockOpenIcon } from "@phosphor-icons/react";
 import Image from "next/image";
 
 import FieldInput from "./field-input";
-import NumberInput, { PASSCODE_LENGTH } from "./number-input";
+import NumberInput from "./number-input";
 import { Button } from "../../ui/button";
 import { Card } from "../../ui/card";
 import { Field, FieldGroup, FieldLabel, FieldError } from "../../ui/field";
 import { Tape } from "../../ui/tape";
 import LogInButton from "./log-in-button";
 import SwitchButton from "../switches/switch-text";
+
+import { useMutation } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
+import { scrapbooksApi } from "@/lib/api/scrapbooks";
 
 const validNamePattern = /^[a-z0-9-]+$/;
 const privacyLabels = [
@@ -26,13 +30,24 @@ export default function ScrapbookAccess({ children }: { children: ReactNode }) {
   const [isPasscodeInvalid, setIsPasscodeInvalid] = useState(false);
   const [isNameInvalid, setIsNameInvalid] = useState<boolean>(false);
   const [isPrivate, setIsPrivate] = useState<boolean>(false);
-  const [isOpening, setIsOpening] = useState(false);
-  // TODO: connect backend to save name and passcode, and handle errors
+  const [isExisting, setIsExisting] = useState(false);
+  
+  const router = useRouter()
+
+  const createScrapbook = useMutation({
+    mutationFn: scrapbooksApi.create,
+    onSuccess: (scrapbook) => {
+      router.push(`/${scrapbook.slug}`)
+    }
+  })
+
+  const { reset, isPending } = createScrapbook;
 
   const handleNameChange = useCallback((value: string) => {
+    reset()
     setIsNameInvalid(!validNamePattern.test(value));
     setName(value);
-  }, []);
+  }, [reset]);
 
   const handlePasscodeChange = useCallback((value: string) => {
     setPasscode(value);
@@ -44,46 +59,56 @@ export default function ScrapbookAccess({ children }: { children: ReactNode }) {
   }, []);
 
   const handleModeChange = useCallback(() => {
-    setIsOpening((current) => !current)
+    if (isPending) return
+    reset()
+    setIsExisting((current) => !current)
+    setIsPrivate(false)
+    setPasscode('')
     setName('')
     setIsNameInvalid(false)
     document.getElementById("scrapbook-name")?.focus();
-  }, []);
+  }, [reset, isPending]);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (isNameInvalid || name.length === 0) {
+    if (isPending) return
+
+    if (isNameInvalid || !name) {
       alert('Please fill out a valid name');
       return;
     }
 
-    if (!isOpening && isPrivate && passcode.length !== PASSCODE_LENGTH) {
-      setIsPasscodeInvalid(true);
-      document.getElementById("passcode")?.focus();
-      return;
+    if (isExisting) {
+      router.push(`/${name}`)
+      return
     }
 
-    // TODO: send name and passcode to backend for processing
-    const currentUrl = new URL(window.location.href);
-    currentUrl.pathname = `/${name}`;
-    window.location.href = currentUrl.toString();
+    if (isPrivate) {
+      alert('Private scrapbooks are not available yet.')
+      return
+    }
+
+    createScrapbook.mutate(name)
   }
 
   const scrapbookFields = (
-    <FieldGroup id="scrapbook-fields" className={isOpening ? undefined : "gap-6"}>
+    <FieldGroup id="scrapbook-fields" className={isExisting ? undefined : "gap-6"}>
       <FieldInput
-        isInvalid={isNameInvalid}
+        isInvalid={isNameInvalid || createScrapbook.isError}
         id="scrapbook-name"
         value={name}
         onChange={handleNameChange}
-        label={isOpening ? "Enter your scrapbook name." : "Create a name for your scrapbook."}
+        label={isExisting ? "Enter your scrapbook name." : "Create a name for your scrapbook."}
         placeholder="for-u-and-i"
-        description={isOpening ? undefined : "No spaces, just dashes. And only numbers and letters please."}
-        errorMessage="No spaces, just dashes. And only numbers and letters please."
+        description={isExisting ? undefined : "No spaces, just dashes. And only numbers and letters please."}
+        errorMessage={
+          createScrapbook.error?.message ??
+          "No spaces, just dashes. And only numbers and letters please."
+        }
       />
       {
-        !isOpening && (
+        !isExisting && (
           <>
             <Field>
               <SwitchButton accessibleLabel="Private scrapbook"
@@ -120,7 +145,11 @@ export default function ScrapbookAccess({ children }: { children: ReactNode }) {
           variant="link"
           className="w-full no-underline hover:underline text-foreground justify-start p-0"
         >
-          Enter your scrapbook
+          {
+            isPending
+            ? 'Creating scrapbook...'
+            : 'Enter your scrapbook'
+          }
           <ArrowRightIcon />
         </Button>
       </Field>
@@ -139,14 +168,16 @@ export default function ScrapbookAccess({ children }: { children: ReactNode }) {
             <Image className="absolute -top-8 -left-14 z-10" src="/star.png" alt="" width={64} height={64} />
             <Image className="absolute top-2 -left-10 z-10" src="/star.png" alt="" width={64} height={64} />
             <form noValidate onSubmit={handleSubmit}>
-              {scrapbookFields}
+              <fieldset disabled={isPending}>
+                {scrapbookFields}
+              </fieldset>
             </form>
           </Card>
         </div>
       </div>
       <Card className="relative mt-10 mb-6 mr-10 self-end border-0 lg:absolute lg:right-10 lg:bottom-10 lg:m-0" contentClassName="p-4">
         <Tape />
-        <LogInButton isOpening={isOpening} onClick={handleModeChange} />
+        <LogInButton isExisting={isExisting} onClick={handleModeChange} />
       </Card>
     </>
   );
