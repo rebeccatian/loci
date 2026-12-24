@@ -52,7 +52,7 @@ export default function MemoryTimeline({ selectedId, onSelect }: MemoryTimelineP
                 alt=""
                 width={56}
                 height={56}
-                className="size-14 object-cover"
+                className="size-14 shrink-0 object-cover"
                 unoptimized
               />
             )}

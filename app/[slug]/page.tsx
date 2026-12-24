@@ -1,5 +1,5 @@
 import MemoryBrowser from "@/app/[slug]/components/memory-browser";
-import QueryProvider from "./query-provider";
+import QueryProvider from "../query-provider";
 import ShareLinkButton from "@/app/[slug]/components/share-link-button";
 
 export default function MainMapDisplay() {

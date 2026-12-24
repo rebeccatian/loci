@@ -1,7 +1,15 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  async rewrites() {
+    return [
+      {
+        // path* matches zero or more additional path segments
+        source: '/api/scrapbooks/:path*',
+        destination: `${process.env.DJANGO_API_URL}/api/scrapbooks/:path*`
+      }
+    ]
+  }
 };
 
 export default nextConfig;

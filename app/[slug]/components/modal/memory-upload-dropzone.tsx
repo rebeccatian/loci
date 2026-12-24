@@ -136,7 +136,9 @@ function MemoryUploadDropzone({
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {previewFiles.map(({ attachment, previewUrl }) => (
             <li key={attachment.id} className="min-w-0 border p-1">
-              <Image src={previewUrl} alt="" width={200} height={200} unoptimized className="aspect-square w-full object-cover" />
+              <div className="relative aspect-square">
+                <Image src={previewUrl} alt="" fill unoptimized className="object-cover" />
+              </div>
               <p className="truncate text-sm">{attachment.name}</p>
               <p className="text-xs text-muted-foreground">{formatFileSize(attachment.size)}</p>
               <Button variant="ghost" className="flex p-0 hover:border-0 hover:text-gray-600 font-medium" onClick={() => removeAttachment(attachment)}>

@@ -3,11 +3,11 @@
 import { Button } from "../../ui/button";
 
 type LogInButtonProps = {
-  isOpening: boolean;
+  isExisting: boolean;
   onClick: () => void;
 };
 
-export default function LogInButton({ isOpening, onClick }: LogInButtonProps) {
+export default function LogInButton({ isExisting, onClick }: LogInButtonProps) {
   return (
     <Button
       type="button"
@@ -16,7 +16,7 @@ export default function LogInButton({ isOpening, onClick }: LogInButtonProps) {
       variant="link"
       className="justify-start p-0 text-foreground no-underline hover:underline"
     >
-      {isOpening ? "Create a new scrapbook" : "Already have a scrapbook?"}
+      {isExisting ? "Create a new scrapbook" : "Already have a scrapbook?"}
     </Button>
   );
 }
