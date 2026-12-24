@@ -7,7 +7,7 @@ export type MapSelection = { id: string; zoom?: number };
 export function useMapCamera(
   map: GoogleMapInstance | null,
   memories: SavedMemory[],
-  selection: MapSelection | null
+  selection: MapSelection | null,
 ) {
   useEffect(() => {
     const maps = window.google?.maps;
@@ -19,7 +19,10 @@ export function useMapCamera(
       map.setZoom(13);
     } else {
       const bounds = new maps.LatLngBounds();
-      for (const { location: { lat, lng } } of memories) bounds.extend({ lat, lng });
+      for (const {
+        location: { lat, lng },
+      } of memories)
+        bounds.extend({ lat, lng });
       map.fitBounds(bounds, 72);
     }
   }, [map, memories]);

@@ -13,7 +13,11 @@ export type SerializedAttachment = {
   dataUrl: string;
 };
 
-export function attachmentId({ name, lastModified, size }: Pick<File, "name" | "lastModified" | "size">) {
+export function attachmentId({
+  name,
+  lastModified,
+  size,
+}: Pick<File, "name" | "lastModified" | "size">) {
   return `${name}-${lastModified}-${size}`;
 }
 

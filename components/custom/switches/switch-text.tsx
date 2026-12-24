@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import type { ReactElement } from "react";
 import { useState } from "react";
@@ -10,7 +10,12 @@ type SwitchButtonProps = {
   onChange?: (checked: boolean) => void;
 };
 
-const SwitchButton =({accessibleLabel, labels, checked, onChange}: SwitchButtonProps) => {
+const SwitchButton = ({
+  accessibleLabel,
+  labels,
+  checked,
+  onChange,
+}: SwitchButtonProps) => {
   const [uncontrolledChecked, setUncontrolledChecked] = useState(false);
   const isChecked = checked ?? uncontrolledChecked;
 
@@ -30,11 +35,14 @@ const SwitchButton =({accessibleLabel, labels, checked, onChange}: SwitchButtonP
       onClick={toggle}
     >
       <span className="scrapbook-switch-track" aria-hidden="true" />
-      <span className="text-xs font-semibold uppercase tracking-wide" aria-hidden="true">
+      <span
+        className="text-xs font-semibold uppercase tracking-wide"
+        aria-hidden="true"
+      >
         {isChecked ? labels[1] : labels[0]}
       </span>
     </button>
-  )
-}
+  );
+};
 
 export default SwitchButton;

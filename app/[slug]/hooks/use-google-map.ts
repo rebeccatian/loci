@@ -49,5 +49,9 @@ export function useGoogleMap(apiKey: string, mapId: string) {
     };
   }, [apiKey, mapId]);
 
-  return { mapContainerRef, map, error: apiKey ? error : "Google Maps API key is missing." };
+  return {
+    mapContainerRef,
+    map,
+    error: apiKey ? error : "Google Maps API key is missing.",
+  };
 }

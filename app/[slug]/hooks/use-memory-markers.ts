@@ -5,7 +5,7 @@ import type { SavedMemory } from "@/lib/memory";
 export function useMemoryMarkers(
   map: GoogleMapInstance | null,
   memories: SavedMemory[],
-  onSelect: (id: string) => void
+  onSelect: (id: string) => void,
 ) {
   useEffect(() => {
     const maps = window.google?.maps;

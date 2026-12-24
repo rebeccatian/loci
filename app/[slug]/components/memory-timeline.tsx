@@ -15,14 +15,20 @@ const monthLabel = new Intl.DateTimeFormat("en", {
   timeZone: "UTC",
 });
 
-export default function MemoryTimeline({ selectedId, onSelect }: MemoryTimelineProps) {
+export default function MemoryTimeline({
+  selectedId,
+  onSelect,
+}: MemoryTimelineProps) {
   const { data: memories = [], isPending, error } = useMemories();
   const selectedEntry = useRef<HTMLButtonElement>(null);
   const entries = useMemo(
-    () => [...memories].sort((a, b) =>
-      b.memoryDate.localeCompare(a.memoryDate) || b.createdAt.localeCompare(a.createdAt)
-    ),
-    [memories]
+    () =>
+      [...memories].sort(
+        (a, b) =>
+          b.memoryDate.localeCompare(a.memoryDate) ||
+          b.createdAt.localeCompare(a.createdAt),
+      ),
+    [memories],
   );
 
   useEffect(() => {
@@ -36,8 +42,11 @@ export default function MemoryTimeline({ selectedId, onSelect }: MemoryTimelineP
     <ol aria-label="Entries" className="space-y-3 p-1">
       {entries.map(({ id, place, memoryDate, attachments }, index) => (
         <li key={id}>
-          {memoryDate.slice(0, 7) !== entries[index - 1]?.memoryDate.slice(0, 7) && (
-            <h2 className="mb-2 font-semibold">{monthLabel.format(new Date(memoryDate))}</h2>
+          {memoryDate.slice(0, 7) !==
+            entries[index - 1]?.memoryDate.slice(0, 7) && (
+            <h2 className="mb-2 font-semibold">
+              {monthLabel.format(new Date(memoryDate))}
+            </h2>
           )}
           <button
             type="button"
@@ -58,7 +67,9 @@ export default function MemoryTimeline({ selectedId, onSelect }: MemoryTimelineP
             )}
             <span className="min-w-0">
               <span className="block truncate">{place}</span>
-              <time className="text-sm" dateTime={memoryDate}>{memoryDate}</time>
+              <time className="text-sm" dateTime={memoryDate}>
+                {memoryDate}
+              </time>
             </span>
           </button>
         </li>

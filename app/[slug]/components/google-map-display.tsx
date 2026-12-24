@@ -20,7 +20,12 @@ type GoogleMapDisplayProps = {
   onSelect: (id: string) => void;
 };
 
-export default function GoogleMapDisplay({ apiKey, mapId, selection, onSelect }: GoogleMapDisplayProps) {
+export default function GoogleMapDisplay({
+  apiKey,
+  mapId,
+  selection,
+  onSelect,
+}: GoogleMapDisplayProps) {
   const { data: memories = [], isPending, error } = useMemories();
   const { mapContainerRef, map, error: mapError } = useGoogleMap(apiKey, mapId);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -32,7 +37,9 @@ export default function GoogleMapDisplay({ apiKey, mapId, selection, onSelect }:
   useMapCamera(map, memories, selection);
 
   return (
-    <section className={`relative min-h-0 w-full flex-1 overflow-hidden border bg-muted ${showWelcome ? "border-neutral-500" : "border-border"}`}>
+    <section
+      className={`relative min-h-0 w-full flex-1 overflow-hidden border bg-muted ${showWelcome ? "border-neutral-500" : "border-border"}`}
+    >
       {showWelcome ? (
         <div className="absolute inset-0 z-10 flex bg-black/65 px-4 text-white">
           <p className="mx-auto self-center text-center font-heading lg:text-2xl">
@@ -56,16 +63,27 @@ export default function GoogleMapDisplay({ apiKey, mapId, selection, onSelect }:
                     className="shrink-0 rounded-full hover:bg-primary/90"
                     aria-label={showWelcome ? undefined : "Add memory"}
                   >
-                    <PlusIcon aria-hidden="true" className="size-6" weight="bold" />
+                    <PlusIcon
+                      aria-hidden="true"
+                      className="size-6"
+                      weight="bold"
+                    />
                   </Button>
                 }
               />
-              {showWelcome && <Label htmlFor="add-memory" className="text-white">Create your first entry</Label>}
+              {showWelcome && (
+                <Label htmlFor="add-memory" className="text-white">
+                  Create your first entry
+                </Label>
+              )}
             </div>
           }
         />
         {visibleError && (
-          <div role="alert" className="pointer-events-auto w-full border border-border bg-background px-4 py-3 text-sm text-foreground shadow-sm">
+          <div
+            role="alert"
+            className="pointer-events-auto w-full border border-border bg-background px-4 py-3 text-sm text-foreground shadow-sm"
+          >
             {visibleError}
           </div>
         )}

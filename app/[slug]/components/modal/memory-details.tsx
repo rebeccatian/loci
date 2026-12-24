@@ -12,7 +12,12 @@ type MemoryDetailsProps = {
   onDeleted: () => void;
 };
 
-export default function MemoryDetails({ memory, editButtonRef, onEdit, onDeleted }: MemoryDetailsProps) {
+export default function MemoryDetails({
+  memory,
+  editButtonRef,
+  onEdit,
+  onDeleted,
+}: MemoryDetailsProps) {
   return (
     <>
       <DialogHeader className="flex w-full shrink-0 flex-col items-start justify-between gap-4 pe-12 sm:flex-row">
@@ -21,11 +26,7 @@ export default function MemoryDetails({ memory, editButtonRef, onEdit, onDeleted
           <time dateTime={memory.memoryDate}>{memory.memoryDate}</time>
         </div>
         <div className="flex flex-wrap gap-2 sm:shrink-0">
-          <Button
-            ref={editButtonRef}
-            variant="outline"
-            onClick={onEdit}
-          >
+          <Button ref={editButtonRef} variant="outline" onClick={onEdit}>
             Edit Memory
           </Button>
           <DeleteMemoryButton memory={memory} onDeleted={onDeleted} />

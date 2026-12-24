@@ -1,11 +1,24 @@
 "use client";
 
-import { ChangeEvent, DragEvent, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ChangeEvent,
+  DragEvent,
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Image from "next/image";
 import { XIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
-import { attachmentId, memoryLimits, type EditableAttachment } from "@/lib/memory";
+import {
+  attachmentId,
+  memoryLimits,
+  type EditableAttachment,
+} from "@/lib/memory";
 
 const { photos: maxFileCount, photoSize: maxFileSize } = memoryLimits;
 const sizeLabel = `${maxFileSize / 1024 ** 2}MB`;
@@ -41,10 +54,12 @@ function MemoryUploadDropzone({
     () =>
       attachments.map((attachment) => ({
         attachment,
-        previewUrl: attachment.file ? URL.createObjectURL(attachment.file) : attachment.dataUrl,
+        previewUrl: attachment.file
+          ? URL.createObjectURL(attachment.file)
+          : attachment.dataUrl,
         isObjectUrl: Boolean(attachment.file),
       })),
-    [attachments]
+    [attachments],
   );
 
   useEffect(() => {
@@ -61,87 +76,139 @@ function MemoryUploadDropzone({
     fileInputRef.current?.click();
   }, []);
 
-  const addFiles = useCallback((selectedFiles: FileList | File[]) => {
-    const incomingFiles = Array.from(selectedFiles);
-    const imageFiles = incomingFiles.filter((file) => file.type.startsWith("image/"));
-    const validFiles = imageFiles.filter((file) => file.size <= maxFileSize);
-    const existingFileNames = new Set(attachments.map((attachment) => attachment.name));
-    const duplicateFileNames = new Set<string>();
-    const uniqueFiles = validFiles.filter((file) => {
-      if (existingFileNames.has(file.name) || duplicateFileNames.has(file.name)) {
-        duplicateFileNames.add(file.name);
-        return false;
+  const addFiles = useCallback(
+    (selectedFiles: FileList | File[]) => {
+      const incomingFiles = Array.from(selectedFiles);
+      const imageFiles = incomingFiles.filter((file) =>
+        file.type.startsWith("image/"),
+      );
+      const validFiles = imageFiles.filter((file) => file.size <= maxFileSize);
+      const existingFileNames = new Set(
+        attachments.map((attachment) => attachment.name),
+      );
+      const duplicateFileNames = new Set<string>();
+      const uniqueFiles = validFiles.filter((file) => {
+        if (
+          existingFileNames.has(file.name) ||
+          duplicateFileNames.has(file.name)
+        ) {
+          duplicateFileNames.add(file.name);
+          return false;
+        }
+
+        existingFileNames.add(file.name);
+        return true;
+      });
+      const filesToAdd = uniqueFiles
+        .slice(0, maxFileCount - attachments.length)
+        .map((file) => ({
+          id: attachmentId(file),
+          name: file.name,
+          type: file.type,
+          size: file.size,
+          lastModified: file.lastModified,
+          dataUrl: "",
+          file,
+        }));
+
+      onAttachmentsChange([...attachments, ...filesToAdd]);
+
+      if (imageFiles.length < incomingFiles.length) {
+        setFileError("Only image files can be added.");
+        return;
       }
 
-      existingFileNames.add(file.name);
-      return true;
-    });
-    const filesToAdd = uniqueFiles.slice(0, maxFileCount - attachments.length).map((file) => ({
-      id: attachmentId(file),
-      name: file.name,
-      type: file.type,
-      size: file.size,
-      lastModified: file.lastModified,
-      dataUrl: "",
-      file,
-    }));
+      if (validFiles.length < imageFiles.length) {
+        setFileError(
+          `Some images were larger than ${sizeLabel} and were not added.`,
+        );
+        return;
+      }
 
-    onAttachmentsChange([...attachments, ...filesToAdd]);
+      if (duplicateFileNames.size) {
+        setFileError("Duplicate images cannot be added.");
+        return;
+      }
 
-    if (imageFiles.length < incomingFiles.length) {
-      setFileError("Only image files can be added.");
-      return;
-    }
+      if (attachments.length + validFiles.length > maxFileCount) {
+        setFileError(
+          `Max limit reached. Only ${maxFileCount} photos can be uploaded.`,
+        );
+        return;
+      }
 
-    if (validFiles.length < imageFiles.length) {
-      setFileError(`Some images were larger than ${sizeLabel} and were not added.`);
-      return;
-    }
+      setFileError("");
+    },
+    [attachments, onAttachmentsChange],
+  );
 
-    if (duplicateFileNames.size) {
-      setFileError("Duplicate images cannot be added.");
-      return;
-    }
+  const removeAttachment = useCallback(
+    (attachmentToRemove: EditableAttachment) => {
+      onAttachmentsChange(
+        attachments.filter(
+          (attachment) => attachment.id !== attachmentToRemove.id,
+        ),
+      );
+      setFileError("");
+    },
+    [attachments, onAttachmentsChange],
+  );
 
-    if (attachments.length + validFiles.length > maxFileCount) {
-      setFileError(`Max limit reached. Only ${maxFileCount} photos can be uploaded.`);
-      return;
-    }
+  const handleFileChange = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      if (event.currentTarget.files) {
+        addFiles(event.currentTarget.files);
+      }
 
-    setFileError("");
-  }, [attachments, onAttachmentsChange]);
+      event.currentTarget.value = "";
+    },
+    [addFiles],
+  );
 
-  const removeAttachment = useCallback((attachmentToRemove: EditableAttachment) => {
-    onAttachmentsChange(attachments.filter((attachment) => attachment.id !== attachmentToRemove.id));
-    setFileError("");
-  }, [attachments, onAttachmentsChange]);
-
-  const handleFileChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    if (event.currentTarget.files) {
-      addFiles(event.currentTarget.files);
-    }
-
-    event.currentTarget.value = "";
-  }, [addFiles]);
-
-  const handleDrop = useCallback((event: DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    addFiles(event.dataTransfer.files);
-  }, [addFiles]);
+  const handleDrop = useCallback(
+    (event: DragEvent<HTMLDivElement>) => {
+      event.preventDefault();
+      addFiles(event.dataTransfer.files);
+    },
+    [addFiles],
+  );
 
   return (
-    <div className="space-y-3 border border-border p-4" onDragOver={(event) => event.preventDefault()} onDrop={handleDrop}>
-      <input ref={fileInputRef} type="file" accept="image/*" multiple hidden onChange={handleFileChange} />
+    <div
+      className="space-y-3 border border-border p-4"
+      onDragOver={(event) => event.preventDefault()}
+      onDrop={handleDrop}
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={handleFileChange}
+      />
       {attachments.length > 0 && (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {previewFiles.map(({ attachment, previewUrl }) => (
             <li key={attachment.id} className="min-w-0 border p-1">
               <div className="relative aspect-square">
-                <Image src={previewUrl} alt="" fill unoptimized className="object-cover" />
+                <Image
+                  src={previewUrl}
+                  alt=""
+                  fill
+                  unoptimized
+                  className="object-cover"
+                />
               </div>
               <p className="truncate text-sm">{attachment.name}</p>
-              <p className="text-xs text-muted-foreground">{formatFileSize(attachment.size)}</p>
-              <Button variant="ghost" className="flex p-0 hover:border-0 hover:text-gray-600 font-medium" onClick={() => removeAttachment(attachment)}>
+              <p className="text-xs text-muted-foreground">
+                {formatFileSize(attachment.size)}
+              </p>
+              <Button
+                variant="ghost"
+                className="flex p-0 hover:border-0 hover:text-gray-600 font-medium"
+                onClick={() => removeAttachment(attachment)}
+              >
                 <p>Remove</p>
                 <XIcon />
               </Button>
@@ -149,9 +216,15 @@ function MemoryUploadDropzone({
           ))}
         </ul>
       )}
-      {!hasReachedFileLimit && <Button variant="outline" onClick={openFilePicker}>{attachments.length ? "Add more photos" : "Browse photos"}</Button>}
+      {!hasReachedFileLimit && (
+        <Button variant="outline" onClick={openFilePicker}>
+          {attachments.length ? "Add more photos" : "Browse photos"}
+        </Button>
+      )}
       <p className="text-xs">Images up to {sizeLabel} each</p>
-      <p role="status" className="text-xs text-destructive empty:hidden">{fileError}</p>
+      <p role="status" className="text-xs text-destructive empty:hidden">
+        {fileError}
+      </p>
     </div>
   );
 }

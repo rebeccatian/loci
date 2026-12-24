@@ -13,7 +13,11 @@ type DeleteMemoryButtonProps = {
   onDeleted: () => void;
 };
 
-export default function DeleteMemoryButton({ memory, disabled, onDeleted }: DeleteMemoryButtonProps) {
+export default function DeleteMemoryButton({
+  memory,
+  disabled,
+  onDeleted,
+}: DeleteMemoryButtonProps) {
   const { mutate, isPending: isDeleting, error, reset } = useDeleteMemory();
   const [open, setOpen] = useState(false);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
@@ -33,7 +37,13 @@ export default function DeleteMemoryButton({ memory, disabled, onDeleted }: Dele
       }}
     >
       <AlertDialog.Trigger
-        render={<Button variant="outline" className="text-destructive" disabled={disabled} />}
+        render={
+          <Button
+            variant="outline"
+            className="text-destructive"
+            disabled={disabled}
+          />
+        }
       >
         Delete
       </AlertDialog.Trigger>
@@ -43,16 +53,36 @@ export default function DeleteMemoryButton({ memory, disabled, onDeleted }: Dele
           initialFocus={cancelButtonRef}
           className="border fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 bg-popover p-6 text-popover-foreground shadow-lg"
         >
-          <AlertDialog.Title className="font-heading text-2xl">Delete memory?</AlertDialog.Title>
+          <AlertDialog.Title className="font-heading text-2xl">
+            Delete memory?
+          </AlertDialog.Title>
           <AlertDialog.Description className="wrap-break-word text-sm text-muted-foreground">
-            This will permanently delete the memory for {memory.place} and its photos.
+            This will permanently delete the memory for {memory.place} and its
+            photos.
           </AlertDialog.Description>
-          {error && <p role="alert" className="text-sm text-destructive">{error.message}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error.message}
+            </p>
+          )}
           <DialogFooter className="flex-wrap">
-            <AlertDialog.Close render={<Button ref={cancelButtonRef} variant="outline" disabled={isDeleting} />}>
+            <AlertDialog.Close
+              render={
+                <Button
+                  ref={cancelButtonRef}
+                  variant="outline"
+                  disabled={isDeleting}
+                />
+              }
+            >
               Cancel
             </AlertDialog.Close>
-            <Button variant="outline" className="text-destructive" disabled={isDeleting} onClick={handleDelete}>
+            <Button
+              variant="outline"
+              className="text-destructive"
+              disabled={isDeleting}
+              onClick={handleDelete}
+            >
               {isDeleting ? "Deleting…" : "Delete memory"}
             </Button>
           </DialogFooter>

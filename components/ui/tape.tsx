@@ -6,14 +6,20 @@ const tapePositions = {
   right: "right-0 translate-x-1/4 rotate-12",
 };
 
-export function Tape({ position = "center", className }: { position?: keyof typeof tapePositions, className?: string }) {
+export function Tape({
+  position = "center",
+  className,
+}: {
+  position?: keyof typeof tapePositions;
+  className?: string;
+}) {
   return (
     <div
       aria-hidden="true"
       className={cn(
         "pointer-events-none absolute -top-5 h-6 w-24 border border-amber-300/45 bg-amber-100/65 shadow-sm",
         tapePositions[position],
-        className
+        className,
       )}
     />
   );
