@@ -11,16 +11,15 @@ import {
 } from "@/components/ui/dialog";
 import {
   Field,
-  FieldDescription,
   FieldGroup,
   FieldLabel,
   Input,
   Textarea,
 } from "@/components/ui/field";
+import MemoryUploadDropzone from "./memory-upload-dropzone";
 import DeleteMemoryButton from "./delete-memory-button";
 import PlaceAutocompleteInput from "./places-autocomplete";
 import { useSaveMemory } from "../../hooks/use-memories";
-import MemoryUploadDropzone from "./memory-upload-dropzone";
 import { memoryLimits, type MemoryDraft, type SavedMemory } from "@/lib/memory";
 
 type MemoryFormProps = {
@@ -32,7 +31,7 @@ type MemoryFormProps = {
 };
 
 type FormSubmitHandler = NonNullable<ComponentProps<"form">["onSubmit"]>;
-const { descriptionLength: descriptionMaxLength, photos } = memoryLimits;
+const { descriptionLength: descriptionMaxLength } = memoryLimits;
 
 function today() {
   const now = new Date();
@@ -46,7 +45,6 @@ function createDraft(memory?: SavedMemory): MemoryDraft {
     memoryDate: memory?.memoryDate ?? today(),
     location: memory?.location ?? null,
     description: memory?.description ?? "",
-    attachments: memory?.attachments ?? [],
   };
 }
 
@@ -57,14 +55,15 @@ export default function MemoryForm({
   onCancelEdit,
   onDeleted,
 }: MemoryFormProps) {
-  const { mutate, isPending: isSaving, error } = useSaveMemory();
+  const { mutate, isPending: isSaving, error, reset } = useSaveMemory();
   const dateId = useId();
   const descriptionId = useId();
   const [draft, setDraft] = useState(() => createDraft(memory));
   const [resetKey, setResetKey] = useState(0);
-  const { memoryDate, description, location, attachments } = draft;
+  const { memoryDate, description, location } = draft;
 
   function updateDraft(patch: Partial<MemoryDraft>) {
+    if (error) reset();
     setDraft((current) => ({ ...current, ...patch }));
   }
 
@@ -77,6 +76,7 @@ export default function MemoryForm({
       {
         onSuccess: () => {
           if (!memory) {
+            reset();
             setDraft(createDraft());
             setResetKey((key) => key + 1);
           }
@@ -85,6 +85,8 @@ export default function MemoryForm({
       },
     );
   };
+
+  const saveLabel = memory ? "Save edits" : "Save";
 
   return (
     <>
@@ -97,7 +99,7 @@ export default function MemoryForm({
         className="flex min-h-0 flex-1 flex-col gap-6"
         onSubmit={handleSubmit}
       >
-        <FieldGroup className="-ms-1 min-h-0 flex-1 gap-4 overflow-y-auto py-1 ps-2 pe-2">
+        <FieldGroup className="-ms-1 min-h-0 flex-1 overflow-y-auto px-2 py-1">
           <PlaceAutocompleteInput
             key={resetKey}
             label="A location, a city, a place"
@@ -139,22 +141,17 @@ export default function MemoryForm({
               }
             />
           </Field>
-          <Field>
-            <FieldLabel>Add memories of this place</FieldLabel>
-            <MemoryUploadDropzone
-              key={resetKey}
-              attachments={attachments}
-              onAttachmentsChange={(attachments) =>
-                updateDraft({ attachments })
-              }
-            />
-            <FieldDescription>
-              Only {photos} max, be selective.
-            </FieldDescription>
-          </Field>
+          <MemoryUploadDropzone
+            key={`photos-${resetKey}`}
+            disabled={isSaving}
+            attachments={draft.attachments ?? memory?.attachments ?? []}
+            onAttachmentsChange={(attachments) => updateDraft({ attachments })}
+          />
         </FieldGroup>
         {error ? (
-          <p className="text-sm text-destructive">{error.message}</p>
+          <p role="alert" className="text-sm text-destructive">
+            {error.message}
+          </p>
         ) : null}
         <DialogFooter className="shrink-0 flex-wrap">
           {memory ? (
@@ -180,7 +177,7 @@ export default function MemoryForm({
             </DialogClose>
           )}
           <Button type="submit" disabled={!location || isSaving}>
-            {isSaving ? "Saving" : memory ? "Save edits" : "Save"}
+            {isSaving ? "Saving" : saveLabel}
           </Button>
         </DialogFooter>
       </form>

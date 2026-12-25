@@ -1,53 +1,56 @@
 "use client";
 
-import { useCallback, useState, useEffect } from "react";
+import { useState, useEffect, useContext } from "react";
 import type { ReactNode, SubmitEvent } from "react";
-import { ArrowRightIcon, LockIcon, LockOpenIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, CheckIcon } from "@phosphor-icons/react";
 import Image from "next/image";
 import { Toast } from "@base-ui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
+import { PageLoading } from "@/app/page-reveal";
 import FieldInput from "./field-input";
-import NumberInput from "./number-input";
 import LogInButton from "./log-in-button";
 import SwitchButton from "../switches/switch-text";
+import NumberInput, { PASSCODE_LENGTH } from "./number-input";
 import { Button } from "../../ui/button";
 import { Card } from "../../ui/card";
 import { Field, FieldGroup, FieldLabel, FieldError } from "../../ui/field";
 import { Tape } from "../../ui/tape";
-import { scrapbooksApi } from "@/lib/api/scrapbooks";
+import { scrapbooksApi, type ScrapbookLookup } from "@/lib/api/scrapbooks";
+import { Spinner } from "@/components/ui/spinner";
 
 const validNamePattern = /^[a-z0-9-]+$/;
-const privacyLabels = [
-  <LockOpenIcon size={18} key="unlocked" />,
-  <LockIcon size={18} key="locked" />,
-];
 
 type ScrapbookAccessProps = {
   children: ReactNode;
   missingSlug?: string;
+  initialAccess?: ScrapbookLookup;
+  initialEditMode?: boolean;
 };
 
 export default function ScrapbookAccess({
   children,
   missingSlug,
+  initialAccess,
+  initialEditMode = false,
 }: ScrapbookAccessProps) {
-  const [name, setName] = useState(missingSlug ?? "");
+  const [name, setName] = useState(initialAccess?.slug ?? missingSlug ?? "");
   const [passcode, setPasscode] = useState("");
   const [isPasscodeInvalid, setIsPasscodeInvalid] = useState(false);
   const [isNameInvalid, setIsNameInvalid] = useState(
     Boolean(missingSlug && !validNamePattern.test(missingSlug)),
   );
-  const [isPrivate, setIsPrivate] = useState<boolean>(false);
-  const [isExisting, setIsExisting] = useState(false);
+  const [access, setAccess] = useState(initialAccess);
+  const [isEditMode, setIsEditMode] = useState(initialEditMode);
+  const [isExisting, setIsExisting] = useState(Boolean(initialAccess));
 
   const router = useRouter();
-
+  const pageLoading = useContext(PageLoading);
   const toastManager = Toast.useToastManager();
 
   useEffect(() => {
-    if (!missingSlug) return;
+    if (pageLoading || !missingSlug) return;
 
     const url = new URL(window.location.href);
     if (!url.searchParams.has("missing")) return;
@@ -61,67 +64,184 @@ export default function ScrapbookAccess({
     url.searchParams.delete("missing");
     // replaceState() cleans up the URL while preserving the form's local state
     window.history.replaceState(null, "", url);
-  }, [missingSlug, toastManager]);
+  }, [missingSlug, pageLoading, toastManager]);
 
   const createScrapbook = useMutation({
     mutationFn: scrapbooksApi.create,
+    gcTime: 0,
     onSuccess: (scrapbook) => {
-      router.push(`/${scrapbook.slug}`);
+      router.push(`/${scrapbook.slug}/edit`);
     },
   });
 
-  const { reset, isPending } = createScrapbook;
+  function enterScrapbook(slug: string, editMode: boolean) {
+    const path = editMode ? `/${slug}/edit` : `/${slug}`;
+    if (window.location.pathname === path) {
+      router.refresh();
+      return;
+    }
+    router.push(path);
+  }
 
-  const handleNameChange = useCallback(
-    (value: string) => {
-      reset();
-      setIsNameInvalid(!validNamePattern.test(value));
-      setName(value);
+  const unlockScrapbook = useMutation({
+    mutationFn: scrapbooksApi.unlock,
+    gcTime: 0,
+    onSuccess: ({ slug }) => {
+      resetPasscode();
+      enterScrapbook(slug, isEditMode);
     },
-    [reset],
-  );
+    onError: (error) => {
+      if (error.message === "NOT_FOUND") {
+        router.replace(`/?missing=${encodeURIComponent(name)}`);
+      }
+    },
+  });
 
-  const handlePasscodeChange = useCallback((value: string) => {
-    setPasscode(value);
-    setIsPasscodeInvalid(false);
-  }, []);
+  function unlock() {
+    unlockScrapbook.mutate({
+      slug: name,
+      role: isEditMode ? "editor" : "viewer",
+      passcode,
+    });
+  }
 
-  const handlePrivacyChange = useCallback(() => {
-    setIsPrivate((prev) => !prev);
-  }, []);
+  const lookupScrapbook = useMutation({
+    mutationFn: (slug: string) => scrapbooksApi.lookup(slug),
+    onSuccess: (scrapbook, slug) => {
+      if (!scrapbook) {
+        router.replace(`/?missing=${encodeURIComponent(slug)}`);
+        return;
+      }
 
-  const handleModeChange = useCallback(() => {
-    if (isPending) return;
-    reset();
-    setIsExisting((current) => !current);
-    setIsPrivate(false);
+      setAccess(scrapbook);
+    },
+  });
+
+  const isPending =
+    createScrapbook.isPending ||
+    lookupScrapbook.isPending ||
+    unlockScrapbook.isPending;
+
+  const needsPin = isEditMode ? !access?.can_edit : !access?.can_view;
+  const showPasscode = !isExisting || (Boolean(access) && needsPin);
+  const pinLabel =
+    !isExisting || isEditMode ? "Editor PIN" : "Private scrapbook PIN";
+
+  function getSubmitLabel() {
+    if (!isExisting) return "Create scrapbook";
+    if (!access) return "Continue";
+    return isEditMode ? "Edit scrapbook" : "View scrapbook";
+  }
+
+  function getPasscodeError() {
+    if (isPasscodeInvalid) return "Please enter four digits!";
+
+    const error = unlockScrapbook.error?.message;
+
+    if (!error) return undefined;
+
+    switch (error) {
+      case "RATE_LIMITED":
+        return "Too many attempts. Please wait a minute!";
+      case "INVALID_PIN":
+        return "Incorrect PIN :( Please try again.";
+      default:
+        return "Something went wrong. Please try again.";
+    }
+  }
+
+  function resetPasscode() {
     setPasscode("");
+    setIsPasscodeInvalid(false);
+  }
+
+  function resetAccess() {
+    setAccess(undefined);
+    setIsEditMode(false);
+    createScrapbook.reset();
+    lookupScrapbook.reset();
+    unlockScrapbook.reset();
+  }
+
+  function resetForm() {
+    resetPasscode();
+    resetAccess();
     setName("");
     setIsNameInvalid(false);
+  }
+
+  function handleNameChange(value: string) {
+    resetAccess();
+
+    if (isExisting) {
+      resetPasscode();
+    }
+
+    setIsNameInvalid(!validNamePattern.test(value));
+    setName(value);
+  }
+
+  function handlePasscodeChange(value: string) {
+    createScrapbook.reset();
+    unlockScrapbook.reset();
+    setPasscode(value);
+    setIsPasscodeInvalid(false);
+  }
+
+  function handleEditModeChange(checked: boolean) {
+    unlockScrapbook.reset();
+    resetPasscode();
+    setIsEditMode(checked);
+  }
+
+  function handleModeChange() {
+    if (isPending) return;
+
+    resetForm();
+    setIsExisting((prev) => !prev);
     document.getElementById("scrapbook-name")?.focus();
-  }, [reset, isPending]);
+  }
+
+  function validateForm() {
+    if (!name || isNameInvalid) {
+      setIsNameInvalid(true);
+      document.getElementById("scrapbook-name")?.focus();
+      return false;
+    }
+
+    if (showPasscode && passcode.length !== PASSCODE_LENGTH) {
+      setIsPasscodeInvalid(true);
+      document.getElementById("passcode")?.focus();
+      return false;
+    }
+
+    return true;
+  }
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (isPending) return;
+    if (isPending || !validateForm()) return;
 
-    if (isNameInvalid || !name) {
-      alert("Please fill out a valid name");
+    if (!isExisting) {
+      createScrapbook.mutate({
+        slug: name,
+        editor_pin: passcode,
+      });
       return;
     }
 
-    if (isExisting) {
-      router.push(`/${name}`);
+    if (!access) {
+      lookupScrapbook.mutate(name);
       return;
     }
 
-    if (isPrivate) {
-      alert("Private scrapbooks are not available yet.");
+    if (showPasscode) {
+      unlock();
       return;
     }
 
-    createScrapbook.mutate(name);
+    enterScrapbook(name, isEditMode);
   }
 
   const scrapbookFields = (
@@ -130,7 +250,9 @@ export default function ScrapbookAccess({
       className={isExisting ? undefined : "gap-6"}
     >
       <FieldInput
-        isInvalid={isNameInvalid || createScrapbook.isError}
+        isInvalid={
+          isNameInvalid || createScrapbook.isError || lookupScrapbook.isError
+        }
         id="scrapbook-name"
         value={name}
         onChange={handleNameChange}
@@ -147,41 +269,48 @@ export default function ScrapbookAccess({
         }
         errorMessage={
           createScrapbook.error?.message ??
+          lookupScrapbook.error?.message ??
           "No spaces, just dashes. And only numbers and letters please."
         }
       />
-      {!isExisting && (
-        <>
-          <Field>
-            <SwitchButton
-              accessibleLabel="Private scrapbook"
-              checked={isPrivate}
-              labels={privacyLabels}
-              onChange={handlePrivacyChange}
-            />
-          </Field>
-          {isPrivate && (
-            <Field>
-              <FieldLabel htmlFor="passcode">Create a 4-digit PIN.</FieldLabel>
-              <NumberInput
-                id="passcode"
-                value={passcode}
-                onChange={handlePasscodeChange}
-                aria-invalid={isPasscodeInvalid || undefined}
-                aria-describedby={
-                  isPasscodeInvalid
-                    ? "passcode-help passcode-error"
-                    : "passcode-help"
-                }
-              />
-              {isPasscodeInvalid && (
-                <FieldError id="passcode-error" role="alert">
-                  Enter all four digits.
-                </FieldError>
-              )}
-            </Field>
+      {access?.can_edit && (
+        <p role="status" className="flex items-center gap-2 text-sm">
+          <CheckIcon aria-hidden size={18} weight="bold" />
+          You already have editing access.
+        </p>
+      )}
+      {access && !access.can_edit && (
+        <Field>
+          <SwitchButton
+            accessibleLabel="Edit mode"
+            checked={isEditMode}
+            labels={["Edit mode", "Edit mode"]}
+            onChange={handleEditModeChange}
+          />
+        </Field>
+      )}
+      {showPasscode && (
+        <Field>
+          <FieldLabel htmlFor="passcode">{pinLabel}</FieldLabel>
+          <NumberInput
+            key={pinLabel}
+            id="passcode"
+            value={passcode}
+            onChange={handlePasscodeChange}
+            aria-invalid={Boolean(getPasscodeError())}
+            aria-describedby={getPasscodeError() ? "passcode-error" : undefined}
+          />
+          {!isExisting && (
+            <p className="text-sm text-muted-foreground">
+              Save this four-digit PIN. You’ll need it to edit your scrapbook.
+            </p>
           )}
-        </>
+          {getPasscodeError() && (
+            <FieldError id="passcode-error" role="alert">
+              {getPasscodeError()}
+            </FieldError>
+          )}
+        </Field>
       )}
       <Field>
         <Button
@@ -189,9 +318,20 @@ export default function ScrapbookAccess({
           variant="link"
           className="w-full no-underline hover:underline text-foreground justify-start p-0"
         >
-          {isPending ? "Creating scrapbook..." : "Enter your scrapbook"}
-          <ArrowRightIcon />
+          {getSubmitLabel()}
+          {isPending ? <Spinner /> : <ArrowRightIcon />}
         </Button>
+        {access?.can_edit && (
+          <Button
+            type="button"
+            variant="link"
+            className="w-full no-underline hover:underline text-foreground justify-start p-0"
+            onClick={() => enterScrapbook(access.slug, true)}
+          >
+            Edit scrapbook
+            <ArrowRightIcon />
+          </Button>
+        )}
       </Field>
     </FieldGroup>
   );
@@ -206,6 +346,7 @@ export default function ScrapbookAccess({
             contentClassName="relative"
           >
             <Image
+              data-page-image
               className="absolute -top-8 -left-14 z-10"
               src="/star.png"
               alt=""
@@ -213,6 +354,7 @@ export default function ScrapbookAccess({
               height={64}
             />
             <Image
+              data-page-image
               className="absolute top-2 -left-10 z-10"
               src="/star.png"
               alt=""

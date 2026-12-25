@@ -1,0 +1,3 @@
+# Resolve Django apps consistently from the repository root and backend directory.
+src = ["."]
+target-version = "py313"

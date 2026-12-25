@@ -1,90 +1,125 @@
 "use client";
 
+import { useEffect } from "react";
+import { useParams, useRouter } from "next/navigation";
 import {
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
-  type QueryClient,
 } from "@tanstack/react-query";
-import { memoriesApi } from "@/lib/api/memories";
-import type {
-  EditableAttachment,
-  MemoryDraft,
-  SavedMemory,
-  SerializedAttachment,
-} from "@/lib/memory";
+import { memoriesApi, type MemoryRecord } from "@/lib/api/memories";
+import { resolvePlace } from "@/lib/google-maps";
+import type { MemoryDraft, SavedMemory } from "@/lib/memory";
 
-const queryKey = ["memories"] as const;
+const memoryKey = (slug: string) => ["scrapbooks", slug, "memories"] as const;
+const placeKey = (placeId: string) => ["place", placeId] as const;
 
-export function useMemories() {
-  return useQuery({
-    queryKey,
-    queryFn: ({ signal }) => memoriesApi.list(signal),
-    staleTime: 60_000,
-  });
+function accessDenied(error: Error | null) {
+  return error && "status" in error && error.status === 403;
 }
 
-async function updateCollection(
-  client: QueryClient,
-  change: (items: SavedMemory[]) => SavedMemory[],
-) {
-  // A pending list response may predate the write. Never seed a partial list.
-  await client.cancelQueries({ queryKey });
-  if (!client.getQueryData(queryKey)) {
-    await client.invalidateQueries({ queryKey });
-    return;
+export function useMemories(apiKey: string) {
+  const { slug } = useParams<{ slug: string }>();
+  const router = useRouter();
+  const { data, isPending, error } = useQuery({
+    queryKey: memoryKey(slug),
+    queryFn: ({ signal }) => memoriesApi.list(slug, signal),
+    retry: (count, error) => !accessDenied(error) && count < 1,
+    refetchOnWindowFocus: "always",
+  });
+
+  useEffect(() => {
+    if (accessDenied(error)) router.refresh();
+  }, [error, router]);
+
+  const records = accessDenied(error) ? [] : (data ?? []);
+  const placeIds = [...new Set(records.map((record) => record.place_id))];
+  const { memories, locationsPending } = useQueries({
+    queries: placeIds.map((id) => ({
+      queryKey: placeKey(id),
+      queryFn: () => resolvePlace(apiKey, id),
+      staleTime: 60 * 60 * 1000,
+      retry: false,
+    })),
+    combine: (places) => {
+      const byId = new Map(placeIds.map((id, index) => [id, places[index]]));
+      const memories: SavedMemory[] = records.map((record) => {
+        const place = byId.get(record.place_id);
+        const fallback = place?.isError
+          ? "Location unavailable"
+          : "Loading location…";
+        return {
+          id: record.id,
+          attachments: record.photos.map((photo) => ({
+            id: photo.id,
+            name: photo.original_filename,
+            imageUrl: photo.image_url,
+            thumbnailUrl: photo.thumbnail_url,
+          })),
+          memoryDate: record.memory_date,
+          description: record.description,
+          createdAt: record.created_at,
+          updatedAt: record.updated_at,
+          location: place?.data ?? null,
+          place: place?.data?.label ?? fallback,
+        };
+      });
+      return {
+        memories,
+        locationsPending: places.some((place) => place.isPending),
+      };
+    },
+  });
+
+  return { memories, isPending, locationsPending, error };
+}
+
+export type MemoryList = ReturnType<typeof useMemories>;
+
+function useCollection() {
+  const { slug } = useParams<{ slug: string }>();
+  const client = useQueryClient();
+  const queryKey = memoryKey(slug);
+
+  async function update(change: (items: MemoryRecord[]) => MemoryRecord[]) {
+    await client.cancelQueries({ queryKey });
+    if (!client.getQueryData(queryKey)) {
+      await client.invalidateQueries({ queryKey });
+      return;
+    }
+    client.setQueryData<MemoryRecord[]>(
+      queryKey,
+      (items) => items && change(items),
+    );
   }
-  client.setQueryData<SavedMemory[]>(
-    queryKey,
-    (items) => items && change(items),
-  );
-}
 
-function serializeAttachment(
-  attachment: EditableAttachment,
-): Promise<SerializedAttachment> {
-  const { file, ...photo } = attachment;
-  if (!file) return Promise.resolve(photo);
-
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve({ ...photo, dataUrl: String(reader.result) });
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
+  return { slug, client, update };
 }
 
 export function useSaveMemory() {
-  const client = useQueryClient();
+  const { slug, client, update } = useCollection();
   return useMutation({
-    mutationFn: async ({ id, draft }: { id?: string; draft: MemoryDraft }) => {
-      const { location, attachments } = draft;
-      if (!location) throw new Error("Choose a location from the suggestions.");
-      return memoriesApi.save(
-        {
-          ...draft,
-          location,
-          attachments: await Promise.all(attachments.map(serializeAttachment)),
-        },
-        id,
-      );
+    gcTime: 0,
+    mutationFn: ({ id, draft }: { id?: string; draft: MemoryDraft }) =>
+      memoriesApi.save(slug, draft, id),
+    onSuccess: (saved, { draft }) => {
+      // Autocomplete already fetched this place. Reuse it for the new pin.
+      if (draft.location)
+        client.setQueryData(placeKey(saved.place_id), draft.location);
+      return update((items) => [
+        saved,
+        ...items.filter((item) => item.id !== saved.id),
+      ]);
     },
-    onSuccess: (saved) =>
-      updateCollection(client, (items) =>
-        items.some((item) => item.id === saved.id)
-          ? items.map((item) => (item.id === saved.id ? saved : item))
-          : [...items, saved],
-      ),
   });
 }
 
 export function useDeleteMemory() {
-  const client = useQueryClient();
+  const { slug, update } = useCollection();
   return useMutation({
-    mutationFn: memoriesApi.delete,
+    mutationFn: (id: string) => memoriesApi.delete(slug, id),
     onSuccess: (_, id) =>
-      updateCollection(client, (items) =>
-        items.filter((item) => item.id !== id),
-      ),
+      update((items) => items.filter((item) => item.id !== id)),
   });
 }

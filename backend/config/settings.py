@@ -12,24 +12,75 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
+from psycopg.conninfo import conninfo_to_dict
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")
+if "RAILWAY_PROJECT_ID" not in os.environ:
+    load_dotenv(BASE_DIR / ".env")
+
+environment = os.getenv("DJANGO_ENV", "development")
+if environment not in {"development", "production"}:
+    raise ImproperlyConfigured("DJANGO_ENV must be development or production.")
+PRODUCTION = environment == "production" or "RAILWAY_PROJECT_ID" in os.environ
+DEBUG = not PRODUCTION
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
+def required(name):
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise ImproperlyConfigured(f"Set {name} in the production environment.")
+    return value
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-br0898tap0b#+!#j9@ew#09yol-yviphgf-%&b47bucf*1@es#"
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+if PRODUCTION:
+    SECRET_KEY = required("DJANGO_SECRET_KEY")
+    if (
+        len(SECRET_KEY) < 50
+        or SECRET_KEY.startswith("django-insecure-")
+        or len(set(SECRET_KEY)) < 5
+    ):
+        raise ImproperlyConfigured(
+            "Generate a new random DJANGO_SECRET_KEY of at least 50 characters."
+        )
 
-ALLOWED_HOSTS = []
+    host = os.getenv("RAILWAY_PUBLIC_DOMAIN") or required("DJANGO_HOST")
+    if not host or any(c in host for c in "*/: ,") or host.startswith("."):
+        raise ImproperlyConfigured(
+            "Use an exact backend hostname without a scheme or path."
+        )
+    ALLOWED_HOSTS = [host, "healthcheck.railway.app"]
+    origin = required("FRONTEND_ORIGIN").rstrip("/")
+    parsed = urlsplit(origin)
+    if (
+        parsed.scheme != "https"
+        or not parsed.hostname
+        or parsed.netloc != parsed.hostname
+        or origin != f"https://{parsed.hostname}"
+        or "*" in origin
+    ):
+        raise ImproperlyConfigured("FRONTEND_ORIGIN must be one exact HTTPS origin.")
+    CSRF_TRUSTED_ORIGINS = [origin]
+    # Railway terminates TLS before proxying requests to Gunicorn.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    # Railway's internal HTTP probe must receive a 200, not a redirect.
+    SECURE_REDIRECT_EXEMPT = [r"^healthz$"]
+    SECURE_HSTS_SECONDS = 3600
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    REST_FRAMEWORK = {
+        "DEFAULT_RENDERER_CLASSES": ("rest_framework.renderers.JSONRenderer",),
+    }
+else:
+    # Development only. Keep existing local sessions valid.
+    SECRET_KEY = "django-insecure-br0898tap0b#+!#j9@ew#09yol-yviphgf-%&b47bucf*1@es#"
+    ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
+    CSRF_TRUSTED_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
 
 
 # Application definition
@@ -45,6 +96,7 @@ INSTALLED_APPS = [
     "rest_framework",
     # loci
     "scrapbooks",
+    "memories",
 ]
 
 MIDDLEWARE = [
@@ -76,20 +128,43 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
+if PRODUCTION:
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
+if PRODUCTION:
+    # Use Neon's direct connection string, including any channel binding options.
+    params = conninfo_to_dict(required("DATABASE_URL"))
+    if not all(params.get(key) for key in ("host", "dbname", "user", "password")):
+        raise ImproperlyConfigured(
+            "DATABASE_URL must include a host, database, user and password."
+        )
+    database = {
+        "NAME": params.pop("dbname"),
+        "USER": params.pop("user"),
+        "PASSWORD": params.pop("password"),
+        "HOST": params.pop("host"),
+        "PORT": params.pop("port", "5432"),
+        "OPTIONS": {
+            **params,
+            "sslmode": "verify-full",
+            "sslrootcert": "system",
+            "connect_timeout": 10,
+        },
+    }
+else:
+    database = {
         "NAME": os.environ["DB_NAME"],
         "USER": os.environ["DB_USER"],
         "PASSWORD": os.environ["DB_PASSWORD"],
         "HOST": os.environ["DB_HOST"],
         "PORT": os.environ["DB_PORT"],
     }
-}
+
+DATABASES = {"default": {"ENGINE": "django.db.backends.postgresql", **database}}
 
 
 # Password validation
@@ -126,14 +201,57 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
+# Loci has no outbound email flows. Only print email in local development.
+if not PRODUCTION:
+    MAILERS = {"default": {"BACKEND": "django.core.mail.backends.console.EmailBackend"}}
+
+# Private files are opened through storage, never exposed via a media URL.
+MEDIA_ROOT = BASE_DIR / "private-media"
+STORAGES = {
     "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
+        "BACKEND": "memories.storage.PrivatePhotoStorage",
+        "OPTIONS": {
+            "file_permissions_mode": 0o600,
+            "directory_permissions_mode": 0o700,
+        },
     },
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
+
+if PRODUCTION:
+    AWS_STORAGE_BUCKET_NAME = required("AWS_S3_BUCKET_NAME")
+    AWS_S3_ENDPOINT_URL = required("AWS_ENDPOINT_URL").rstrip("/")
+    bucket_url = urlsplit(AWS_S3_ENDPOINT_URL)
+    if (
+        bucket_url.scheme != "https"
+        or not bucket_url.hostname
+        or AWS_S3_ENDPOINT_URL != f"https://{bucket_url.hostname}"
+    ):
+        raise ImproperlyConfigured(
+            "AWS_ENDPOINT_URL must be the HTTPS bucket service origin."
+        )
+    style = os.getenv("AWS_S3_ADDRESSING_STYLE", "virtual")
+    if style not in {"virtual", "path"}:
+        raise ImproperlyConfigured("AWS_S3_ADDRESSING_STYLE must be virtual or path.")
+    STORAGES["default"] = {
+        "BACKEND": "memories.storage.PrivateBucketStorage",
+        "OPTIONS": {
+            "bucket_name": AWS_STORAGE_BUCKET_NAME,
+            "access_key": required("AWS_ACCESS_KEY_ID"),
+            "secret_key": required("AWS_SECRET_ACCESS_KEY"),
+            "region_name": os.getenv("AWS_DEFAULT_REGION")
+            or os.getenv("AWS_REGION")
+            or required("AWS_S3_REGION_NAME"),
+            "endpoint_url": AWS_S3_ENDPOINT_URL,
+            "addressing_style": style,
+            "signature_version": "s3v4",
+            "default_acl": None,
+        },
+    }

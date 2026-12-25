@@ -16,10 +16,23 @@ Including another URLconf
 """
 
 from django.contrib import admin
+from django.http import JsonResponse
 from django.urls import include, path
+from django.views.decorators.http import require_safe
+
+from scrapbooks.views import csrf_token
+
+
+@require_safe
+def healthcheck(request):
+    return JsonResponse({"status": "ok"})
+
 
 urlpatterns = [
+    path("healthz", healthcheck, name="healthcheck"),
     path("admin/", admin.site.urls),
     # include() lets us attach other url configs to this one
     path("api/", include("scrapbooks.urls")),
+    path("api/", include("memories.urls")),
+    path("api/csrf", csrf_token, name="csrf-token"),
 ]

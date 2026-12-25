@@ -12,7 +12,12 @@ type MapModalProps = {
   onOpenChange: (open: boolean) => void;
 } & (
   | { variant: "create"; trigger: ReactNode; memory?: never }
-  | { variant: "view"; memory: SavedMemory; onEdited: () => void }
+  | {
+      variant: "view";
+      editMode: boolean;
+      memory: SavedMemory;
+      onEdited: () => void;
+    }
 );
 
 export default function MapModal(props: MapModalProps) {
@@ -42,10 +47,10 @@ export default function MapModal(props: MapModalProps) {
         keepMounted={props.variant === "create"}
         className="flex max-h-[calc(100vh-2rem)] min-h-0 flex-col md:max-w-2xl!"
       >
-        {memory && !isEditing ? (
+        {memory && (!props.editMode || !isEditing) ? (
           <MemoryDetails
             memory={memory}
-            onEdit={() => setIsEditing(true)}
+            onEdit={props.editMode ? () => setIsEditing(true) : undefined}
             onDeleted={closeModal}
             editButtonRef={(button) => {
               if (button && restoreEditFocus.current) {

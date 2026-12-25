@@ -32,6 +32,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!/.env.example
+!/backend/.env.example
 
 # vercel
 .vercel
@@ -42,8 +44,13 @@ next-env.d.ts
 
 /agent
 
+# project documentation (temporary)
+/docs/
+
 # python/django
 .venv/
 __pycache__/
 *.pyc
 db.sqlite3
+/backend/private-media/
+/backend/staticfiles/

@@ -1,12 +1,12 @@
 import { useEffect } from "react";
 import type { GoogleMapInstance } from "@/lib/google-maps";
-import type { SavedMemory } from "@/lib/memory";
+import type { MappedMemory } from "@/lib/memory";
 
 export type MapSelection = { id: string; zoom?: number };
 
 export function useMapCamera(
   map: GoogleMapInstance | null,
-  memories: SavedMemory[],
+  memories: MappedMemory[],
   selection: MapSelection | null,
 ) {
   useEffect(() => {

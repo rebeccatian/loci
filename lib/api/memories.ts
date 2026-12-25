@@ -1,68 +1,97 @@
-import {
-  attachmentId,
-  type MemoryRequest,
-  type SavedMemory,
-} from "@/lib/memory";
+import { apiRequest } from "./request";
+import type { MemoryDraft } from "@/lib/memory";
 
-const endpoint = "/api/memories";
+export type MemoryRecord = {
+  id: string;
+  place_id: string;
+  memory_date: string;
+  description: string;
+  created_at: string;
+  updated_at: string;
+  photos: {
+    id: string;
+    original_filename: string;
+    position: number;
+    image_url: string;
+    thumbnail_url: string;
+  }[];
+};
 
-async function request(url: string, options: RequestInit, fallback: string) {
-  const response = await fetch(url, options);
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    throw new Error(typeof body?.error === "string" ? body.error : fallback);
-  }
-  return response;
+function endpoint(slug: string, id?: string) {
+  const collection = `/api/scrapbooks/${encodeURIComponent(slug)}/memories`;
+  return id ? `${collection}/${encodeURIComponent(id)}` : collection;
 }
 
-function normalize(memory: SavedMemory): SavedMemory {
-  return {
-    ...memory,
-    memoryDate: memory.memoryDate ?? memory.createdAt.slice(0, 10),
-    attachments: memory.attachments.map((photo) => ({
-      ...photo,
-      id: photo.id || attachmentId(photo),
-    })),
-  };
+async function request(url: string, options: RequestInit, fallback: string) {
+  const response = await apiRequest(url, options);
+  if (response.ok) return response;
+
+  if (response.status === 403) {
+    throw Object.assign(
+      new Error("Refresh the page to check your scrapbook access."),
+      { status: 403 },
+    );
+  }
+  if (response.status === 404)
+    throw new Error("This scrapbook or memory no longer exists.");
+  if (response.status === 413)
+    throw new Error("Upload too large. Choose smaller photos and try again.");
+  const body = await response.json().catch(() => null);
+  const photoError = body?.photos && Object.values(body.photos)[0];
+  const message = Array.isArray(photoError) ? photoError[0] : photoError;
+  throw new Error(
+    message ??
+      body?.photo_order?.[0] ??
+      body?.place_id?.[0] ??
+      body?.memory_date?.[0] ??
+      body?.description?.[0] ??
+      body?.detail ??
+      fallback,
+  );
 }
 
 export const memoriesApi = {
-  async list(signal: AbortSignal) {
+  async list(slug: string, signal: AbortSignal): Promise<MemoryRecord[]> {
     const response = await request(
-      endpoint,
-      { signal },
+      endpoint(slug),
+      { signal, cache: "no-store" },
       "Saved memories could not be loaded.",
     );
-    const memories: SavedMemory[] = await response.json();
-    return memories
-      .filter(
-        ({ location }) =>
-          Number.isFinite(location?.lat) && Number.isFinite(location?.lng),
-      )
-      .map(normalize);
+    return response.json();
   },
 
-  async save(data: Omit<MemoryRequest, "variant" | "place">, id?: string) {
-    const body: MemoryRequest = {
-      ...data,
-      place: data.location.label,
-      variant: id ? "edit" : "create",
-    };
+  async save(
+    slug: string,
+    draft: MemoryDraft,
+    id?: string,
+  ): Promise<MemoryRecord> {
+    if (!draft.location)
+      throw new Error("Choose a location from the suggestions.");
+    const body = new FormData();
+    body.append("place_id", draft.location.placeId);
+    body.append("memory_date", draft.memoryDate);
+    body.append("description", draft.description);
+    if (draft.attachments) {
+      const order = draft.attachments.map((photo) => {
+        if (!("file" in photo)) return photo.id;
+        body.append("photos", photo.file);
+        return "new";
+      });
+      body.append("photo_order", JSON.stringify(order));
+    }
+
+    // The browser supplies the multipart boundary.
     const response = await request(
-      id ? `${endpoint}/${encodeURIComponent(id)}` : endpoint,
-      {
-        method: id ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      },
+      endpoint(slug, id),
+      { method: id ? "PUT" : "POST", body },
       "Unable to save this memory.",
     );
-    return normalize(await response.json());
+    return response.json();
   },
 
-  async delete(id: string) {
+  async delete(slug: string, id: string) {
     await request(
-      `${endpoint}/${encodeURIComponent(id)}`,
+      endpoint(slug, id),
       { method: "DELETE" },
       "Unable to delete this memory. Try again.",
     );
