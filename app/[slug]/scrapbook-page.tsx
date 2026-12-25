@@ -40,7 +40,7 @@ export default async function ScrapbookPage({
     process.env.GOOGLE_MAPS_MAP_ID?.trim() || "DEMO_MAP_ID";
 
   return (
-    <main className="map-page mt-4 flex min-h-0 min-w-0 flex-1 flex-col gap-4 px-6 pb-6 md:mt-6">
+    <main className="map-page mt-6 flex min-h-0 flex-1 flex-col gap-4 px-6 pb-6">
       <QueryProvider key={slug}>
         <MemoryBrowser
           editMode={editMode}

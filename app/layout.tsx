@@ -32,7 +32,7 @@ export default function RootLayout({
         playfairDisplayHeading.variable,
       )}
     >
-      <body className="flex min-h-dvh flex-col has-[>.map-page]:h-dvh">
+      <body className="flex h-svh min-h-svh flex-col">
         <header className="flex shrink-0 justify-between gap-2 p-4 bg-amber-50 border-dashed border-b z-10">
           <Link href="/" className="self-center text-lg">
             Loci

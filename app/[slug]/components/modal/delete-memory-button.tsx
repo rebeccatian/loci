@@ -10,14 +10,12 @@ import { type SavedMemory } from "@/lib/memory";
 type DeleteMemoryButtonProps = {
   memory: SavedMemory;
   disabled?: boolean;
-  className?: string;
   onDeleted: () => void;
 };
 
 export default function DeleteMemoryButton({
   memory,
   disabled,
-  className,
   onDeleted,
 }: DeleteMemoryButtonProps) {
   const { mutate, isPending: isDeleting, error, reset } = useDeleteMemory();
@@ -42,9 +40,7 @@ export default function DeleteMemoryButton({
         render={
           <Button
             variant="outline"
-            className={
-              className ? `${className} text-destructive` : "text-destructive"
-            }
+            className="text-destructive"
             disabled={disabled}
           />
         }
@@ -69,13 +65,12 @@ export default function DeleteMemoryButton({
               {error.message}
             </p>
           )}
-          <DialogFooter className="flex-col sm:flex-row">
+          <DialogFooter className="flex-wrap">
             <AlertDialog.Close
               render={
                 <Button
                   ref={cancelButtonRef}
                   variant="outline"
-                  className="w-full sm:w-auto"
                   disabled={isDeleting}
                 />
               }
@@ -84,7 +79,7 @@ export default function DeleteMemoryButton({
             </AlertDialog.Close>
             <Button
               variant="outline"
-              className="w-full text-destructive sm:w-auto"
+              className="text-destructive"
               disabled={isDeleting}
               onClick={handleDelete}
             >

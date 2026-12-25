@@ -87,7 +87,7 @@ export default function MemoryBrowser({
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-2 z-1 border-18 border-transparent [border-image:url('/lace-border.png')_114_104_round] md:inset-3"
+          className="pointer-events-none absolute inset-1 z-1 border-18 border-transparent [border-image:url('/lace-border.png')_114_104_round] md:inset-3"
         />
         <Image
           data-page-image

@@ -60,10 +60,12 @@ export default function MemoryTimeline({
               <div className="pt-5 pb-3">
                 <Card
                   className="relative w-fit border-0 shadow-sm uppercase"
-                  contentClassName="p-4 bg-amber-50"
+                  contentClassName="bg-amber-50 p-3"
                 >
                   <Tape />
-                  <h2>{monthLabel.format(new Date(memoryDate))}</h2>
+                  <h2 className="text-sm">
+                    {monthLabel.format(new Date(memoryDate))}
+                  </h2>
                 </Card>
               </div>
             )}
@@ -71,19 +73,19 @@ export default function MemoryTimeline({
               type="button"
               ref={selectedId === id ? selectedEntry : null}
               aria-current={selectedId === id}
-              className="block w-full rounded-sm bg-white p-4 shadow-md text-left hover:bg-pink-100 focus-visible:bg-pink-100 aria-current:outline"
+              className="block w-full rounded-sm bg-white p-3 text-left shadow-md hover:bg-pink-100 focus-visible:bg-pink-100 aria-current:outline"
               onClick={() => onSelect(id)}
             >
-              <span className="flex items-center gap-3 p-4 border border-dashed">
+              <span className="flex items-center gap-2 border border-dashed p-3">
                 {attachments[0] && (
                   <Image
                     data-page-image
                     src={attachments[0].thumbnailUrl}
-                    width={64}
-                    height={64}
+                    width={56}
+                    height={56}
                     unoptimized
                     alt=""
-                    className="size-16 shrink-0 object-cover"
+                    className="size-14 shrink-0 object-cover"
                   />
                 )}
                 <span className="min-w-0">
