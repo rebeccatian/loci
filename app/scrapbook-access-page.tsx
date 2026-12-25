@@ -1,3 +1,4 @@
+import type { ScrapbookLookup } from "@/lib/api/scrapbooks";
 import Image from "next/image";
 import { Toast } from "@base-ui/react/toast";
 
@@ -9,12 +10,14 @@ import { Card } from "@/components/ui/card";
 
 type ScrapbookAccessPageProps = {
   missingSlug?: string;
-  lockedSlug?: string;
+  initialAccess?: ScrapbookLookup;
+  initialEditMode?: boolean;
 };
 
 export default function ScrapbookAccessPage({
   missingSlug,
-  lockedSlug,
+  initialAccess,
+  initialEditMode,
 }: ScrapbookAccessPageProps) {
   return (
     <div className="relative isolate flex w-full flex-1 flex-col items-center overflow-x-clip pt-6">
@@ -40,9 +43,10 @@ export default function ScrapbookAccessPage({
         <Toast.Provider timeout={5000} limit={1}>
           <Toaster position="top" />
           <ScrapbookAccess
-            key={lockedSlug ?? missingSlug}
+            key={initialAccess?.slug ?? missingSlug}
             missingSlug={missingSlug}
-            lockedSlug={lockedSlug}
+            initialAccess={initialAccess}
+            initialEditMode={initialEditMode}
           >
             <div className="relative isolate mx-8 mt-8">
               <Card

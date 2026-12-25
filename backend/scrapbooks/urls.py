@@ -1,6 +1,12 @@
 from django.urls import path
 
-from .views import ScrapbookCreateView, ScrapbookLookupView, ScrapbookUnlockView
+from .views import (
+    ScrapbookCreateView,
+    ScrapbookLockView,
+    ScrapbookLookupView,
+    ScrapbookPrivacyView,
+    ScrapbookUnlockView,
+)
 
 urlpatterns = [
     # path(route, view, name)
@@ -17,5 +23,15 @@ urlpatterns = [
         "scrapbooks/<slug:slug>/unlock",
         ScrapbookUnlockView.as_view(),
         name="scrapbook-unlock",
+    ),
+    path(
+        "scrapbooks/<slug:slug>/lock",
+        ScrapbookLockView.as_view(),
+        name="scrapbook-lock",
+    ),
+    path(
+        "scrapbooks/<slug:slug>/privacy",
+        ScrapbookPrivacyView.as_view(),
+        name="scrapbook-privacy",
     ),
 ]

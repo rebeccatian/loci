@@ -16,6 +16,7 @@ import { useMemoryMarkers } from "../hooks/use-memory-markers";
 type GoogleMapDisplayProps = {
   apiKey: string;
   mapId: string;
+  editMode: boolean;
   selection: MapSelection | null;
   onSelect: (id: string) => void;
 };
@@ -23,6 +24,7 @@ type GoogleMapDisplayProps = {
 export default function GoogleMapDisplay({
   apiKey,
   mapId,
+  editMode,
   selection,
   onSelect,
 }: GoogleMapDisplayProps) {
@@ -48,37 +50,39 @@ export default function GoogleMapDisplay({
         </div>
       ) : null}
       <div className="pointer-events-none absolute inset-x-6 top-6 z-20 flex flex-col items-start gap-3">
-        <MapModal
-          apiKey={apiKey}
-          variant="create"
-          open={isCreateOpen}
-          onOpenChange={setIsCreateOpen}
-          trigger={
-            <div className="pointer-events-auto flex items-center gap-4">
-              <DialogTrigger
-                render={
-                  <Button
-                    size="icon-lg"
-                    id="add-memory"
-                    className="shrink-0 rounded-full hover:bg-primary/90"
-                    aria-label={showWelcome ? undefined : "Add memory"}
-                  >
-                    <PlusIcon
-                      aria-hidden="true"
-                      className="size-6"
-                      weight="bold"
-                    />
-                  </Button>
-                }
-              />
-              {showWelcome && (
-                <Label htmlFor="add-memory" className="text-white">
-                  Create your first entry
-                </Label>
-              )}
-            </div>
-          }
-        />
+        {editMode && (
+          <MapModal
+            apiKey={apiKey}
+            variant="create"
+            open={isCreateOpen}
+            onOpenChange={setIsCreateOpen}
+            trigger={
+              <div className="pointer-events-auto flex items-center gap-4">
+                <DialogTrigger
+                  render={
+                    <Button
+                      size="icon-lg"
+                      id="add-memory"
+                      className="shrink-0 rounded-full hover:bg-primary/90"
+                      aria-label={showWelcome ? undefined : "Add memory"}
+                    >
+                      <PlusIcon
+                        aria-hidden="true"
+                        className="size-6"
+                        weight="bold"
+                      />
+                    </Button>
+                  }
+                />
+                {showWelcome && (
+                  <Label htmlFor="add-memory" className="text-white">
+                    Create your first entry
+                  </Label>
+                )}
+              </div>
+            }
+          />
+        )}
         {visibleError && (
           <div
             role="alert"

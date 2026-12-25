@@ -9,9 +9,11 @@ from rest_framework import generics
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .access import get_accessible_scrapbook, grant_access, revoke_access
 from .models import Scrapbook
 from .serializers import (
     ScrapbookLookupSerializer,
+    ScrapbookPrivacySerializer,
     ScrapbookSerializer,
     ScrapbookUnlockSerializer,
 )
@@ -42,10 +44,10 @@ class ScrapbookCreateView(generics.CreateAPIView):
     def perform_create(self, serializer):
         scrapbook = serializer.save()
 
-        if scrapbook.is_private:
-            self.request.session[f"scrapbook_{scrapbook.id}_unlocked"] = True
+        grant_access(self.request, scrapbook, "editor")
 
 
+@method_decorator(never_cache, name="dispatch")
 # RetrieveAPIView retrieves a single record
 class ScrapbookLookupView(generics.RetrieveAPIView):
     # the collection of db records that django can query and filter
@@ -70,12 +72,27 @@ class ScrapbookUnlockView(APIView):
         # so the incorrect PIN will never reach session update in the next step
         serializer.is_valid(raise_exception=True)
 
-        # this is what stores the successful unlock in the current browser's session
-        request.session[f"scrapbook_{scrapbook.id}_unlocked"] = True
-
+        grant_access(request, scrapbook, serializer.validated_data["role"])
         return Response(
-            {
-                "slug": scrapbook.slug,
-                "is_unlocked": True,
-            }
+            ScrapbookLookupSerializer(scrapbook, context={"request": request}).data
         )
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class ScrapbookPrivacyView(APIView):
+    def put(self, request, slug):
+        scrapbook = get_accessible_scrapbook(request, slug)
+        serializer = ScrapbookPrivacySerializer(scrapbook, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(
+            ScrapbookLookupSerializer(scrapbook, context={"request": request}).data
+        )
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class ScrapbookLockView(APIView):
+    def post(self, request, slug):
+        scrapbook = get_object_or_404(Scrapbook, slug=slug)
+        revoke_access(request, scrapbook)
+        return Response(status=204)

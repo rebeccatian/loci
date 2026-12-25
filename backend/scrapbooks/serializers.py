@@ -2,6 +2,7 @@ import re
 
 from rest_framework import serializers
 
+from .access import can_edit, can_view
 from .models import Scrapbook
 
 
@@ -20,12 +21,12 @@ class PasscodeField(serializers.RegexField):
 
 # for creation
 class ScrapbookSerializer(serializers.ModelSerializer):
-    passcode = PasscodeField(required=False)
+    editor_pin = PasscodeField()
 
     # inner config class that tells DRF which model to use and which fields to expose thru the API
     class Meta:
         model = Scrapbook
-        fields = ("id", "slug", "passcode", "created_at")
+        fields = ("id", "slug", "editor_pin", "created_at")
         read_only_fields = ("id", "created_at")
 
     # this is where we define loci specific validation rules
@@ -41,53 +42,59 @@ class ScrapbookSerializer(serializers.ModelSerializer):
 
         return value
 
-    # override the create method to include passcode
     def create(self, validated_data):
-        passcode = validated_data.pop("passcode", None)
-
+        pin = validated_data.pop("editor_pin")
         scrapbook = Scrapbook(**validated_data)
-
-        if passcode is not None:
-            scrapbook.set_passcode(passcode)
-
+        scrapbook.set_editor_pin(pin)
         scrapbook.save()
         return scrapbook
 
 
-# for returning scrapbook access info
 class ScrapbookLookupSerializer(serializers.ModelSerializer):
-    # this will call get_is_unlocked bc DRF looks for a method with get_<field_name>()
-    is_unlocked = serializers.SerializerMethodField()
+    can_view = serializers.SerializerMethodField()
+    can_edit = serializers.SerializerMethodField()
 
     class Meta:
         model = Scrapbook
-        fields = ("slug", "is_unlocked")
+        fields = ("slug", "is_private", "can_view", "can_edit")
 
-    # obj is the indiviual Scrapbook model instance being serialized
-    def get_is_unlocked(self, obj):
-        if not obj.is_private:
-            return True
+    def get_can_view(self, obj):
+        return can_view(self.context["request"], obj)
 
-        request = self.context["request"]
-
-        return request.session.get(
-            f"scrapbook_{obj.id}_unlocked",
-            False,
-        )
+    def get_can_edit(self, obj):
+        return can_edit(self.context["request"], obj)
 
 
 class ScrapbookUnlockSerializer(serializers.Serializer):
+    role = serializers.ChoiceField(choices=("viewer", "editor"))
     passcode = PasscodeField()
 
-    def validate_passcode(self, value):
-        # DRF passes additional info into a serializer thru its context dict like this:
-        # serializer = ScrapbookUnlockSerializer(
-        #     data=request.data,
-        #     context={"scrapbook": scrapbook},
-        # )
+    def validate(self, attrs):
         scrapbook = self.context["scrapbook"]
+        check_pin = (
+            scrapbook.check_editor_pin
+            if attrs["role"] == "editor"
+            else scrapbook.check_viewer_pin
+        )
+        if not check_pin(attrs["passcode"]):
+            raise serializers.ValidationError(
+                {"passcode": "Incorrect PIN. Please try again."}
+            )
+        return attrs
 
-        if not scrapbook.check_passcode(value):
-            raise serializers.ValidationError("Incorrect PIN. Please try again.")
 
+class ScrapbookPrivacySerializer(serializers.Serializer):
+    # An explicit null disables privacy. Omitting the field is an error.
+    viewer_pin = PasscodeField(allow_null=True)
+
+    def validate_viewer_pin(self, value):
+        if value is not None and self.instance.check_editor_pin(value):
+            raise serializers.ValidationError(
+                "Choose a different PIN from the editor PIN."
+            )
         return value
+
+    def update(self, instance, validated_data):
+        instance.set_viewer_pin(validated_data["viewer_pin"])
+        instance.save(update_fields=("viewer_pin_hash",))
+        return instance

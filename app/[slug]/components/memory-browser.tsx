@@ -11,9 +11,14 @@ import MapModal from "./modal/map-modal";
 type MemoryBrowserProps = {
   apiKey: string;
   mapId: string;
+  editMode: boolean;
 };
 
-export default function MemoryBrowser({ apiKey, mapId }: MemoryBrowserProps) {
+export default function MemoryBrowser({
+  apiKey,
+  mapId,
+  editMode,
+}: MemoryBrowserProps) {
   const { data: memories = [] } = useMemories();
   const [view, setView] = useState("Map");
   const [selection, setSelection] = useState<MapSelection | null>(null);
@@ -47,6 +52,7 @@ export default function MemoryBrowser({ apiKey, mapId }: MemoryBrowserProps) {
           <GoogleMapDisplay
             apiKey={apiKey}
             mapId={mapId}
+            editMode={editMode}
             selection={selection}
             onSelect={selectMemory}
           />
@@ -57,6 +63,7 @@ export default function MemoryBrowser({ apiKey, mapId }: MemoryBrowserProps) {
           key={selectedMemory.id}
           apiKey={apiKey}
           variant="view"
+          editMode={editMode}
           onEdited={() => setSelection({ id: selectedMemory.id, zoom: 13 })}
           memory={selectedMemory}
           open

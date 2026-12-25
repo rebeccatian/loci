@@ -16,18 +16,22 @@ class ScrapbookCreateTests(APITestCase):
         self.url = reverse("scrapbook-create")
 
     def test_create_scrapbook(self):
-        response = self.client.post(self.url, {"slug": "summer-2026"}, format="json")
+        response = self.client.post(
+            self.url, {"slug": "summer-2026", "editor_pin": "0123"}, format="json"
+        )
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(Scrapbook.objects.count(), 1)
         self.assertEqual(Scrapbook.objects.get().slug, "summer-2026")
-        self.assertNotIn("passcode_hash", response.data)
+        self.assertNotIn("viewer_pin_hash", response.data)
         self.assertFalse(Scrapbook.objects.get().is_private)
 
     def test_duplicate_slug(self):
         Scrapbook.objects.create(slug="summer-2026")
 
-        response = self.client.post(self.url, {"slug": "summer-2026"}, format="json")
+        response = self.client.post(
+            self.url, {"slug": "summer-2026", "editor_pin": "0123"}, format="json"
+        )
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(Scrapbook.objects.count(), 1)
@@ -35,17 +39,19 @@ class ScrapbookCreateTests(APITestCase):
     def test_invalid_slug(self):
         for slug in ["HelloWorld", "my_scrapbook", "api", "create", "admin", ""]:
             with self.subTest(slug=slug):
-                response = self.client.post(self.url, {"slug": slug}, format="json")
+                response = self.client.post(
+                    self.url, {"slug": slug, "editor_pin": "0123"}, format="json"
+                )
 
             self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
             self.assertIn("slug", response.data)
 
         self.assertEqual(Scrapbook.objects.count(), 0)
 
-    def test_create_private_scrapbook(self):
+    def test_creator_gets_editor_access(self):
         response = self.client.post(
             self.url,
-            {"slug": "private-trip", "passcode": "0123"},
+            {"slug": "private-trip", "editor_pin": "0123"},
             format="json",
         )
 
@@ -53,10 +59,10 @@ class ScrapbookCreateTests(APITestCase):
 
         scrapbook = Scrapbook.objects.get(slug="private-trip")
 
-        self.assertTrue(scrapbook.is_private)
-        self.assertNotEqual(scrapbook.passcode_hash, "0123")
-        self.assertTrue(scrapbook.check_passcode("0123"))
-        self.assertFalse(scrapbook.check_passcode("9999"))
+        self.assertFalse(scrapbook.is_private)
+        self.assertNotEqual(scrapbook.editor_pin_hash, "0123")
+        self.assertTrue(scrapbook.check_editor_pin("0123"))
+        self.assertFalse(scrapbook.check_editor_pin("9999"))
 
         self.assertEqual(
             set(response.data),
@@ -69,17 +75,17 @@ class ScrapbookCreateTests(APITestCase):
         )
 
         creator = self.client.get(lookup_url)
-        self.assertTrue(creator.data["is_unlocked"])
+        self.assertTrue(creator.data["can_edit"])
 
         visitor = APIClient().get(lookup_url)
-        self.assertFalse(visitor.data["is_unlocked"])
+        self.assertFalse(visitor.data["can_edit"])
 
     def test_invalid_passcode(self):
         for pin in ["123", "12345", "12ab", " 0123", "0123 ", "", None]:
             with self.subTest(pin=pin):
                 response = self.client.post(
                     self.url,
-                    {"slug": "private-trip", "passcode": pin},
+                    {"slug": "private-trip", "editor_pin": pin},
                     format="json",
                 )
 
@@ -87,8 +93,14 @@ class ScrapbookCreateTests(APITestCase):
                     response.status_code,
                     status.HTTP_400_BAD_REQUEST,
                 )
-                self.assertIn("passcode", response.data)
+                self.assertIn("editor_pin", response.data)
                 self.assertFalse(Scrapbook.objects.exists())
+
+    def test_editor_pin_required(self):
+        response = self.client.post(self.url, {"slug": "trip"}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("editor_pin", response.data)
+        self.assertFalse(Scrapbook.objects.exists())
 
 
 class ScrapbookLookupTests(APITestCase):
@@ -101,17 +113,33 @@ class ScrapbookLookupTests(APITestCase):
         response = self.client.get(self.url)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data, {"slug": "summer-2026", "is_unlocked": True})
+        self.assertEqual(
+            response.data,
+            {
+                "slug": "summer-2026",
+                "can_view": True,
+                "can_edit": False,
+                "is_private": False,
+            },
+        )
 
     def test_locked_scrapbook(self):
         Scrapbook.objects.create(
-            slug="summer-2026", passcode_hash=make_password("1234")
+            slug="summer-2026", viewer_pin_hash=make_password("1234")
         )
 
         response = self.client.get(self.url)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data, {"slug": "summer-2026", "is_unlocked": False})
+        self.assertEqual(
+            response.data,
+            {
+                "slug": "summer-2026",
+                "can_view": False,
+                "can_edit": False,
+                "is_private": True,
+            },
+        )
 
     def test_missing_scrapbook(self):
         response = self.client.get(self.url)
@@ -123,7 +151,7 @@ class ScrapbookUnlockTests(APITestCase):
     def setUp(self):
         Scrapbook.objects.create(
             slug="trip",
-            passcode_hash=make_password("0123"),
+            viewer_pin_hash=make_password("0123"),
         )
 
         self.unlock_url = reverse("scrapbook-unlock", kwargs={"slug": "trip"})
@@ -132,7 +160,7 @@ class ScrapbookUnlockTests(APITestCase):
     def test_correct_pin(self):
         response = self.client.post(
             self.unlock_url,
-            {"passcode": "0123"},
+            {"role": "viewer", "passcode": "0123"},
             format="json",
         )
 
@@ -141,21 +169,23 @@ class ScrapbookUnlockTests(APITestCase):
             response.data,
             {
                 "slug": "trip",
-                "is_unlocked": True,
+                "can_view": True,
+                "can_edit": False,
+                "is_private": True,
             },
         )
 
         lookup = self.client.get(self.lookup_url)
-        self.assertTrue(lookup.data["is_unlocked"])
+        self.assertTrue(lookup.data["can_view"])
 
         other_client = APIClient()
         other_lookup = other_client.get(self.lookup_url)
-        self.assertFalse(other_lookup.data["is_unlocked"])
+        self.assertFalse(other_lookup.data["can_view"])
 
     def test_incorrect_pin(self):
         response = self.client.post(
             self.unlock_url,
-            {"passcode": "9999"},
+            {"role": "viewer", "passcode": "9999"},
             format="json",
         )
 
@@ -166,17 +196,17 @@ class ScrapbookUnlockTests(APITestCase):
         self.assertIn("passcode", response.data)
 
         lookup = self.client.get(self.lookup_url)
-        self.assertFalse(lookup.data["is_unlocked"])
+        self.assertFalse(lookup.data["can_view"])
 
     def test_unlock_only_affects_one_scrapbook(self):
         Scrapbook.objects.create(
             slug="other",
-            passcode_hash=make_password("0123"),
+            viewer_pin_hash=make_password("0123"),
         )
 
         response = self.client.post(
             self.unlock_url,
-            {"passcode": "0123"},
+            {"role": "viewer", "passcode": "0123"},
             format="json",
         )
 
@@ -185,7 +215,7 @@ class ScrapbookUnlockTests(APITestCase):
         other_url = reverse("scrapbook-lookup", kwargs={"slug": "other"})
 
         lookup = self.client.get(other_url)
-        self.assertFalse(lookup.data["is_unlocked"])
+        self.assertFalse(lookup.data["can_view"])
 
 
 class ScrapbookCsrfTests(APITestCase):
@@ -209,7 +239,7 @@ class ScrapbookCsrfTests(APITestCase):
             with self.subTest(missing_token=not headers):
                 response = self.client.post(
                     self.create_url,
-                    {"slug": "trip"},
+                    {"slug": "trip", "editor_pin": "4321"},
                     format="json",
                     HTTP_ORIGIN=self.origin,
                     **headers,
@@ -220,7 +250,7 @@ class ScrapbookCsrfTests(APITestCase):
     def test_create_with_valid_csrf_token(self):
         response = self.client.post(
             self.create_url,
-            {"slug": "trip"},
+            {"slug": "trip", "editor_pin": "4321"},
             format="json",
             HTTP_ORIGIN=self.origin,
             HTTP_X_CSRFTOKEN=self.get_token(),
@@ -231,7 +261,7 @@ class ScrapbookCsrfTests(APITestCase):
     def test_create_rejects_untrusted_origin_with_valid_token(self):
         response = self.client.post(
             self.create_url,
-            {"slug": "trip"},
+            {"slug": "trip", "editor_pin": "4321"},
             format="json",
             HTTP_ORIGIN="https://untrusted.example",
             HTTP_X_CSRFTOKEN=self.get_token(),
@@ -240,26 +270,29 @@ class ScrapbookCsrfTests(APITestCase):
         self.assertFalse(Scrapbook.objects.exists())
 
     def test_unlock_requires_csrf_token_even_with_correct_pin(self):
-        Scrapbook.objects.create(slug="trip", passcode_hash=make_password("0123"))
+        Scrapbook.objects.create(slug="trip", viewer_pin_hash=make_password("0123"))
         unlock_url = reverse("scrapbook-unlock", kwargs={"slug": "trip"})
         lookup_url = reverse("scrapbook-lookup", kwargs={"slug": "trip"})
         token = self.get_token()
 
         response = self.client.post(
-            unlock_url, {"passcode": "0123"}, format="json", HTTP_ORIGIN=self.origin
+            unlock_url,
+            {"role": "viewer", "passcode": "0123"},
+            format="json",
+            HTTP_ORIGIN=self.origin,
         )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-        self.assertFalse(self.client.get(lookup_url).data["is_unlocked"])
+        self.assertFalse(self.client.get(lookup_url).data["can_view"])
 
         response = self.client.post(
             unlock_url,
-            {"passcode": "0123"},
+            {"role": "viewer", "passcode": "0123"},
             format="json",
             HTTP_ORIGIN=self.origin,
             HTTP_X_CSRFTOKEN=token,
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertTrue(self.client.get(lookup_url).data["is_unlocked"])
+        self.assertTrue(self.client.get(lookup_url).data["can_view"])
 
 
 @override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
@@ -272,13 +305,13 @@ class ScrapbookThrottleTests(APITestCase):
         self.clock = self.enterContext(
             patch.object(UnlockThrottle, "timer", return_value=1000)
         )
-        Scrapbook.objects.create(slug="trip", passcode_hash=make_password("0123"))
+        Scrapbook.objects.create(slug="trip", viewer_pin_hash=make_password("0123"))
         self.lookup_url = reverse("scrapbook-lookup", kwargs={"slug": "trip"})
 
     def unlock(self, pin, *, slug="trip", ip="192.0.2.1"):
         return self.client.post(
             reverse("scrapbook-unlock", kwargs={"slug": slug}),
-            {"passcode": pin},
+            {"role": "viewer", "passcode": pin},
             format="json",
             REMOTE_ADDR=ip,
         )
@@ -296,7 +329,7 @@ class ScrapbookThrottleTests(APITestCase):
         self.assertEqual(response["Retry-After"], "60")
         lookup = self.client.get(self.lookup_url, REMOTE_ADDR="192.0.2.1")
         self.assertEqual(lookup.status_code, status.HTTP_200_OK)
-        self.assertFalse(lookup.data["is_unlocked"])
+        self.assertFalse(lookup.data["can_view"])
 
     def test_unlock_available_after_one_minute(self):
         self.exhaust_limit()
@@ -306,10 +339,10 @@ class ScrapbookThrottleTests(APITestCase):
         )
         self.clock.return_value += 1
         self.assertEqual(self.unlock("0123").status_code, status.HTTP_200_OK)
-        self.assertTrue(self.client.get(self.lookup_url).data["is_unlocked"])
+        self.assertTrue(self.client.get(self.lookup_url).data["can_view"])
 
     def test_limit_is_independent_per_scrapbook(self):
-        Scrapbook.objects.create(slug="other", passcode_hash=make_password("0123"))
+        Scrapbook.objects.create(slug="other", viewer_pin_hash=make_password("0123"))
         self.exhaust_limit()
         self.assertEqual(
             self.unlock("0123", slug="other").status_code, status.HTTP_200_OK

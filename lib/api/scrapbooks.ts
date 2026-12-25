@@ -10,14 +10,19 @@ export type Scrapbook = {
 
 export type ScrapbookLookup = {
   slug: string;
-  is_unlocked: boolean;
+  is_private: boolean;
+  can_view: boolean;
+  can_edit: boolean;
 };
 
 export type CreateScrapbookRequest = Pick<Scrapbook, "slug"> & {
-  passcode?: string;
+  editor_pin: string;
 };
 
-export type UnlockScrapbookRequest = Required<CreateScrapbookRequest>;
+export type UnlockScrapbookRequest = Pick<Scrapbook, "slug"> & {
+  role: "viewer" | "editor";
+  passcode: string;
+};
 
 export const scrapbooksApi = {
   async create(data: CreateScrapbookRequest): Promise<Scrapbook> {
@@ -33,7 +38,7 @@ export const scrapbooksApi = {
       throw new Error(
         body?.slug?.[0] ??
           body?.detail ??
-          body?.passcode ??
+          body?.editor_pin?.[0] ??
           "Unable to create scrapbook.",
       );
     }
@@ -64,8 +69,46 @@ export const scrapbooksApi = {
     return response.json();
   },
 
+  async lock(slug: string) {
+    const response = await apiRequest(
+      `${endpoint}/${encodeURIComponent(slug)}/lock`,
+      {
+        method: "POST",
+      },
+    );
+    if (!response.ok)
+      throw new Error(
+        "Couldn’t clear saved access in this browser. Try again.",
+      );
+  },
+
+  async setPrivacy(
+    slug: string,
+    viewerPin: string | null,
+  ): Promise<ScrapbookLookup> {
+    const response = await apiRequest(
+      `${endpoint}/${encodeURIComponent(slug)}/privacy`,
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ viewer_pin: viewerPin }),
+      },
+    );
+    if (!response.ok) {
+      if (response.status === 400)
+        throw new Error(
+          "Choose a four-digit PIN different from the editor PIN.",
+        );
+      if (response.status === 403)
+        throw new Error("Refresh the page to verify your editing access.");
+      throw new Error("Unable to update privacy. Try again.");
+    }
+    return response.json();
+  },
+
   async unlock({
     slug,
+    role,
     passcode,
   }: UnlockScrapbookRequest): Promise<ScrapbookLookup> {
     const response = await apiRequest(
@@ -73,11 +116,12 @@ export const scrapbooksApi = {
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ passcode }),
+        body: JSON.stringify({ role, passcode }),
       },
     );
 
     if (!response.ok) {
+      if (response.status === 404) throw new Error("NOT_FOUND");
       if (response.status === 429) throw new Error("RATE_LIMITED");
       if (response.status === 400) throw new Error("INVALID_PIN");
 

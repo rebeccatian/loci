@@ -23,5 +23,6 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     # include() lets us attach other url configs to this one
     path("api/", include("scrapbooks.urls")),
+    path("api/", include("memories.urls")),
     path("api/csrf", csrf_token, name="csrf-token"),
 ]

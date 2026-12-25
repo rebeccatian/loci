@@ -8,7 +8,7 @@ import MemoryImageGrid from "./memory-image-grid";
 type MemoryDetailsProps = {
   memory: SavedMemory;
   editButtonRef: Ref<HTMLButtonElement>;
-  onEdit: () => void;
+  onEdit?: () => void;
   onDeleted: () => void;
 };
 
@@ -25,12 +25,14 @@ export default function MemoryDetails({
           <DialogTitle className="wrap-break-word">{memory.place}</DialogTitle>
           <time dateTime={memory.memoryDate}>{memory.memoryDate}</time>
         </div>
-        <div className="flex flex-wrap gap-2 sm:shrink-0">
-          <Button ref={editButtonRef} variant="outline" onClick={onEdit}>
-            Edit Memory
-          </Button>
-          <DeleteMemoryButton memory={memory} onDeleted={onDeleted} />
-        </div>
+        {onEdit && (
+          <div className="flex flex-wrap gap-2 sm:shrink-0">
+            <Button ref={editButtonRef} variant="outline" onClick={onEdit}>
+              Edit Memory
+            </Button>
+            <DeleteMemoryButton memory={memory} onDeleted={onDeleted} />
+          </div>
+        )}
       </DialogHeader>
       <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pe-2">
         <div className="space-y-2">
