@@ -1,21 +1,21 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, useEffect } from "react";
 import type { ReactNode, SubmitEvent } from "react";
 import { ArrowRightIcon, LockIcon, LockOpenIcon } from "@phosphor-icons/react";
 import Image from "next/image";
+import { Toast } from "@base-ui/react";
+import { useMutation } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 
 import FieldInput from "./field-input";
 import NumberInput from "./number-input";
+import LogInButton from "./log-in-button";
+import SwitchButton from "../switches/switch-text";
 import { Button } from "../../ui/button";
 import { Card } from "../../ui/card";
 import { Field, FieldGroup, FieldLabel, FieldError } from "../../ui/field";
 import { Tape } from "../../ui/tape";
-import LogInButton from "./log-in-button";
-import SwitchButton from "../switches/switch-text";
-
-import { useMutation } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { scrapbooksApi } from "@/lib/api/scrapbooks";
 
 const validNamePattern = /^[a-z0-9-]+$/;
@@ -24,15 +24,44 @@ const privacyLabels = [
   <LockIcon size={18} key="locked" />,
 ];
 
-export default function ScrapbookAccess({ children }: { children: ReactNode }) {
-  const [name, setName] = useState<string>("");
+type ScrapbookAccessProps = {
+  children: ReactNode;
+  missingSlug?: string;
+};
+
+export default function ScrapbookAccess({
+  children,
+  missingSlug,
+}: ScrapbookAccessProps) {
+  const [name, setName] = useState(missingSlug ?? "");
   const [passcode, setPasscode] = useState("");
   const [isPasscodeInvalid, setIsPasscodeInvalid] = useState(false);
-  const [isNameInvalid, setIsNameInvalid] = useState<boolean>(false);
+  const [isNameInvalid, setIsNameInvalid] = useState(
+    Boolean(missingSlug && !validNamePattern.test(missingSlug)),
+  );
   const [isPrivate, setIsPrivate] = useState<boolean>(false);
   const [isExisting, setIsExisting] = useState(false);
 
   const router = useRouter();
+
+  const toastManager = Toast.useToastManager();
+
+  useEffect(() => {
+    if (!missingSlug) return;
+
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("missing")) return;
+
+    toastManager.add({
+      title:
+        "Oops the scrapbook you want to access doesn't exist... Create it now!",
+      type: "warning",
+    });
+
+    url.searchParams.delete("missing");
+    // replaceState() cleans up the URL while preserving the form's local state
+    window.history.replaceState(null, "", url);
+  }, [missingSlug, toastManager]);
 
   const createScrapbook = useMutation({
     mutationFn: scrapbooksApi.create,

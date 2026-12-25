@@ -1,9 +1,23 @@
-import ScrapbookAccess from "@/components/custom/inputs/scrapbook-access";
-import { Card } from "@/components/ui/card";
 import Image from "next/image";
+import { Toast } from "@base-ui/react/toast";
+
+import ScrapbookAccess from "@/components/custom/inputs/scrapbook-access";
 import QueryProvider from "./query-provider";
 
-export default function Home() {
+import { Toaster } from "@/components/ui/toast";
+import { Card } from "@/components/ui/card";
+
+type HomeProps = {
+  searchParams: Promise<{
+    missing?: string | string[];
+  }>;
+};
+
+export default async function Home({ searchParams }: HomeProps) {
+  const { missing } = await searchParams;
+  // accounting for /?missing=chicago&missing=seattle which next would interpret into []
+  const missingSlug = typeof missing === "string" ? missing : undefined;
+
   return (
     <div className="relative isolate flex w-full flex-1 flex-col items-center overflow-x-clip pt-6">
       <Image
@@ -25,27 +39,30 @@ export default function Home() {
         className="absolute inset-x-0 top-0 -z-10 h-2/3 bg-[url('/plaid.svg')] bg-cover bg-center [clip-path:polygon(0_0,100%_0,100%_88%,0_100%)] lg:[clip-path:polygon(0_0,100%_0,100%_80%,0_100%)]"
       />
       <QueryProvider>
-        <ScrapbookAccess>
-          <div className="relative isolate mx-8 mt-8">
-            <Card
-              className="relative border-14 border-pink-200"
-              contentClassName="flex flex-col gap-2 pr-6 lg:pr-12"
-            >
-              <Image
-                aria-hidden
-                className="absolute translate-x-1/4 -right-1 -top-10 z-10 h-auto"
-                src="/bow.png"
-                alt=""
-                width={90}
-                height={82}
-              />
-              <h2 className="text-xl lg:text-2xl">Welcome to Loci</h2>
-              <h3 className="lg:text-md font-light text-center">
-                Your digital map of memories.
-              </h3>
-            </Card>
-          </div>
-        </ScrapbookAccess>
+        <Toast.Provider timeout={5000} limit={1}>
+          <Toaster position="top" />
+          <ScrapbookAccess key={missingSlug} missingSlug={missingSlug}>
+            <div className="relative isolate mx-8 mt-8">
+              <Card
+                className="relative border-14 border-pink-200"
+                contentClassName="flex flex-col gap-2 pr-6 lg:pr-12"
+              >
+                <Image
+                  aria-hidden
+                  className="absolute translate-x-1/4 -right-1 -top-10 z-10 h-auto"
+                  src="/bow.png"
+                  alt=""
+                  width={90}
+                  height={82}
+                />
+                <h2 className="text-xl lg:text-2xl">Welcome to Loci</h2>
+                <h3 className="lg:text-md font-light text-center">
+                  Your digital map of memories.
+                </h3>
+              </Card>
+            </div>
+          </ScrapbookAccess>
+        </Toast.Provider>
       </QueryProvider>
       <div
         aria-hidden="true"

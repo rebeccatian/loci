@@ -4,15 +4,20 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('scrapbooks', '0001_initial'),
+        ("scrapbooks", "0001_initial"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='scrapbook',
-            name='slug',
-            field=models.SlugField(error_messages={'unique': 'This name is already taken. Try something more unique!'}, max_length=100, unique=True),
+            model_name="scrapbook",
+            name="slug",
+            field=models.SlugField(
+                error_messages={
+                    "unique": "This name is already taken. Try something more unique!"
+                },
+                max_length=100,
+                unique=True,
+            ),
         ),
     ]
