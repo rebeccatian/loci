@@ -302,7 +302,8 @@ export default function ScrapbookAccess({
           />
           {!isExisting && (
             <p className="text-sm text-muted-foreground">
-              Save this four-digit PIN. You’ll need it to edit your scrapbook.
+              Something you can remember! You’ll need it to edit your scrapbook
+              on return.
             </p>
           )}
           {getPasscodeError() && (

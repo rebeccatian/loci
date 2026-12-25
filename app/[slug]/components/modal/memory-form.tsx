@@ -96,7 +96,7 @@ export default function MemoryForm({
         </DialogTitle>
       </DialogHeader>
       <form
-        className="flex min-h-0 flex-1 flex-col gap-6"
+        className="flex min-h-0 min-w-0 flex-1 flex-col gap-6"
         onSubmit={handleSubmit}
       >
         <FieldGroup className="-ms-1 min-h-0 flex-1 overflow-y-auto px-2 py-1">
@@ -114,6 +114,7 @@ export default function MemoryForm({
             <Input
               id={dateId}
               type="date"
+              className="w-full"
               value={memoryDate}
               onChange={(event) =>
                 updateDraft({ memoryDate: event.currentTarget.value })
@@ -132,7 +133,7 @@ export default function MemoryForm({
             </div>
             <Textarea
               id={descriptionId}
-              className="px-4"
+              className="w-full px-4"
               maxLength={descriptionMaxLength}
               placeholder="Where we saw the most beautiful sunrise.."
               value={description}
@@ -153,12 +154,13 @@ export default function MemoryForm({
             {error.message}
           </p>
         ) : null}
-        <DialogFooter className="shrink-0 flex-wrap">
+        <DialogFooter className="w-full shrink-0 flex-col sm:flex-row sm:justify-end">
           {memory ? (
             <>
               <Button
                 variant="outline"
                 disabled={isSaving}
+                className="min-w-0 w-full sm:w-auto"
                 onClick={onCancelEdit}
               >
                 Cancel
@@ -166,17 +168,28 @@ export default function MemoryForm({
               <DeleteMemoryButton
                 memory={memory}
                 disabled={isSaving}
+                className="w-full sm:w-auto"
                 onDeleted={onDeleted}
               />
             </>
           ) : (
             <DialogClose
-              render={<Button variant="outline" disabled={isSaving} />}
+              render={
+                <Button
+                  variant="outline"
+                  className="w-full sm:w-auto"
+                  disabled={isSaving}
+                />
+              }
             >
               Cancel
             </DialogClose>
           )}
-          <Button type="submit" disabled={!location || isSaving}>
+          <Button
+            type="submit"
+            className="min-w-0 w-full sm:w-auto"
+            disabled={!location || isSaving}
+          >
             {isSaving ? "Saving" : saveLabel}
           </Button>
         </DialogFooter>

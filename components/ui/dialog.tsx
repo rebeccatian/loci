@@ -18,7 +18,7 @@ export function DialogContent({
       <Modal.Backdrop className="fixed inset-0 z-50 bg-black/30" />
       <Modal.Popup
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 space-y-4 bg-popover p-6 text-popover-foreground shadow-lg",
+          "fixed left-1/2 top-1/2 z-50 box-border w-[calc(100%-2rem)] max-w-md min-w-0 -translate-x-1/2 -translate-y-1/2 space-y-4 overflow-x-hidden bg-popover p-4 text-popover-foreground shadow-lg sm:p-6",
           className,
         )}
         {...props}

@@ -106,15 +106,15 @@ function PrivacySwitch({
                   aria-invalid={privacy.isError}
                 />
                 <p className="text-sm text-muted-foreground">
-                  Choose four digits different from your editor PIN. Viewers
-                  will need this PIN to open the scrapbook. Editors can still
-                  use their editor PIN.
+                  Lock up your secrets! Choose a four digit PIN different from
+                  your editor PIN. Anyone trying to view will need this PIN to
+                  open your scrapbook.
                 </p>
               </Field>
             ) : (
               <>
                 <p className="text-sm">
-                  Anyone with the link will be able to view this scrapbook.
+                  Anyone with this link will be able to view this scrapbook!
                   Editing will still require the editor PIN.
                 </p>
                 <Button
