@@ -2,18 +2,37 @@
 
 import { Toast } from "@base-ui/react/toast";
 import { CheckCircleIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import { cn } from "@/lib/utils";
 
-export function Toaster() {
+type ToastProps = {
+  position?: "top" | "bottom";
+};
+
+export function Toaster({ position = "bottom" }: ToastProps) {
   const { toasts } = Toast.useToastManager();
 
   return (
     <Toast.Portal>
-      <Toast.Viewport className="fixed inset-x-4 bottom-4 z-50 mx-auto grid max-w-sm gap-2 sm:inset-s-auto sm:w-full">
+      <Toast.Viewport
+        className={cn(
+          "fixed inset-x-4 z-100 mx-auto grid max-w-sm gap-2",
+          position === "top" ? "top-4" : "bottom-4 sm:inset-s-auto sm:w-full",
+        )}
+      >
         {toasts.map((toast) => (
           <Toast.Root
             key={toast.id}
             toast={toast}
-            className="border border-border bg-popover text-popover-foreground shadow-lg transition duration-200 data-starting-style:translate-y-3 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none"
+            swipeDirection={
+              position === "top" ? ["up", "right"] : ["down", "right"]
+            }
+            className={cn(
+              "border border-border bg-popover text-popover-foreground shadow-lg transition duration-200",
+              "data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none",
+              position === "top"
+                ? "data-starting-style:-translate-y-3"
+                : "data-starting-style:translate-y-3",
+            )}
           >
             <Toast.Content className="flex items-center gap-3 p-4">
               {toast.type === "success" ? (
