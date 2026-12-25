@@ -86,6 +86,11 @@ class PhotoTests(TestCase):
                         self.assertEqual(image.size, (80, 40))
                         self.assertFalse(image.getexif())
 
+    def test_jpeg_upload_is_accepted(self):
+        display, thumbnail = optimize_photo(sample_upload(fmt="JPEG"))
+        self.assertEqual(display.name, "display.webp")
+        self.assertEqual(thumbnail.name, "thumbnail.webp")
+
     def test_invalid_uploads_write_nothing(self):
         invalid = SimpleUploadedFile("fake.jpeg", b"invalid", content_type="image/jpeg")
         large = sample_upload()

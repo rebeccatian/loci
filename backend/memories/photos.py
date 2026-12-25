@@ -26,7 +26,10 @@ def optimize_photo(upload):
         with Image.open(upload, formats=("JPEG", "PNG", "WEBP")) as image:
             if image.width * image.height > MAX_PIXELS:
                 raise ValidationError("Choose a photo with at most 50 megapixels.")
-            if getattr(image, "is_animated", False):
+            # JPEG/MPO files can expose multiple embedded pictures without
+            # being an animated image in the upload flow. Pillow's animation
+            # flag is meaningful for PNG and WebP here, so keep accepting JPEG.
+            if image.format in {"PNG", "WEBP"} and getattr(image, "is_animated", False):
                 raise ValidationError("Choose a still photo instead of an animation.")
 
             # Both limits are square, so we can downsample before rotating.

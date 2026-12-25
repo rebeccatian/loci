@@ -76,7 +76,7 @@ export default function GoogleMapDisplay({
                   render={
                     <Button
                       variant="ghost"
-                      className="min-h-8 px-2 py-1 sm:min-h-10 sm:text-lg italic border mx-2 rounded-sm"
+                      className="min-h-8 px-2 py-1 sm:min-h-10 sm:text-lg italic underline mx-2 rounded-sm"
                     />
                   }
                 >
