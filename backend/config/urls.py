@@ -17,9 +17,11 @@ Including another URLconf
 
 from django.contrib import admin
 from django.urls import include, path
+from scrapbooks.views import csrf_token
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     # include() lets us attach other url configs to this one
     path("api/", include("scrapbooks.urls")),
+    path("api/csrf", csrf_token, name="csrf-token"),
 ]

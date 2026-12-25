@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 
 import { scrapbooksApi } from "@/lib/api/scrapbooks";
 import MemoryBrowser from "@/app/[slug]/components/memory-browser";
 import QueryProvider from "../query-provider";
 import ShareLinkButton from "@/app/[slug]/components/share-link-button";
+import ScrapbookAccessPage from "../scrapbook-access-page";
 
 type ScrapbookPageProps = {
   params: Promise<{
@@ -14,14 +16,18 @@ type ScrapbookPageProps = {
 export default async function MainDisplay({ params }: ScrapbookPageProps) {
   const { slug } = await params;
 
+  const cookieStore = await cookies();
+  const sessionId = cookieStore.get("sessionid")?.value;
+
   const scrapbook = await scrapbooksApi.lookup(
     slug,
     process.env.DJANGO_API_URL,
+    sessionId,
   );
 
   if (!scrapbook) redirect(`/?missing=${encodeURIComponent(slug)}`);
 
-  if (scrapbook.is_locked) return <p>This scrapbook requires a PIN.</p>;
+  if (!scrapbook.is_unlocked) return <ScrapbookAccessPage lockedSlug={slug} />;
 
   const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY ?? "";
   const googleMapsMapId =

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import type { ReactNode, SubmitEvent } from "react";
 import { ArrowRightIcon, LockIcon, LockOpenIcon } from "@phosphor-icons/react";
 import Image from "next/image";
@@ -9,14 +9,15 @@ import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import FieldInput from "./field-input";
-import NumberInput from "./number-input";
 import LogInButton from "./log-in-button";
 import SwitchButton from "../switches/switch-text";
+import NumberInput, { PASSCODE_LENGTH } from "./number-input";
 import { Button } from "../../ui/button";
 import { Card } from "../../ui/card";
 import { Field, FieldGroup, FieldLabel, FieldError } from "../../ui/field";
 import { Tape } from "../../ui/tape";
 import { scrapbooksApi } from "@/lib/api/scrapbooks";
+import { Spinner } from "@/components/ui/spinner";
 
 const validNamePattern = /^[a-z0-9-]+$/;
 const privacyLabels = [
@@ -27,23 +28,24 @@ const privacyLabels = [
 type ScrapbookAccessProps = {
   children: ReactNode;
   missingSlug?: string;
+  lockedSlug?: string;
 };
 
 export default function ScrapbookAccess({
   children,
   missingSlug,
+  lockedSlug,
 }: ScrapbookAccessProps) {
-  const [name, setName] = useState(missingSlug ?? "");
+  const [name, setName] = useState(lockedSlug ?? missingSlug ?? "");
   const [passcode, setPasscode] = useState("");
   const [isPasscodeInvalid, setIsPasscodeInvalid] = useState(false);
   const [isNameInvalid, setIsNameInvalid] = useState(
     Boolean(missingSlug && !validNamePattern.test(missingSlug)),
   );
   const [isPrivate, setIsPrivate] = useState<boolean>(false);
-  const [isExisting, setIsExisting] = useState(false);
+  const [isExisting, setIsExisting] = useState(Boolean(lockedSlug));
 
   const router = useRouter();
-
   const toastManager = Toast.useToastManager();
 
   useEffect(() => {
@@ -65,63 +67,158 @@ export default function ScrapbookAccess({
 
   const createScrapbook = useMutation({
     mutationFn: scrapbooksApi.create,
+    gcTime: 0,
     onSuccess: (scrapbook) => {
       router.push(`/${scrapbook.slug}`);
     },
   });
 
-  const { reset, isPending } = createScrapbook;
+  const lookupScrapbook = useMutation({
+    mutationFn: (slug: string) => scrapbooksApi.lookup(slug),
+    onSuccess: (scrapbook, slug) => {
+      if (!scrapbook) {
+        router.replace(`/?missing=${encodeURIComponent(slug)}`);
+        return;
+      }
 
-  const handleNameChange = useCallback(
-    (value: string) => {
-      reset();
-      setIsNameInvalid(!validNamePattern.test(value));
-      setName(value);
+      if (scrapbook.is_unlocked) {
+        router.push(`/${scrapbook.slug}`);
+      }
     },
-    [reset],
-  );
+  });
 
-  const handlePasscodeChange = useCallback((value: string) => {
-    setPasscode(value);
-    setIsPasscodeInvalid(false);
-  }, []);
+  const unlockScrapbook = useMutation({
+    mutationFn: scrapbooksApi.unlock,
+    gcTime: 0,
+    onSuccess: (scrapbook) => {
+      resetPasscode();
 
-  const handlePrivacyChange = useCallback(() => {
-    setIsPrivate((prev) => !prev);
-  }, []);
+      if (scrapbook.slug === lockedSlug) {
+        router.refresh();
+        return;
+      }
 
-  const handleModeChange = useCallback(() => {
-    if (isPending) return;
-    reset();
-    setIsExisting((current) => !current);
-    setIsPrivate(false);
+      router.push(`/${scrapbook.slug}`);
+    },
+  });
+
+  const isPending =
+    createScrapbook.isPending ||
+    lookupScrapbook.isPending ||
+    unlockScrapbook.isPending;
+
+  const requiresPasscode =
+    isExisting &&
+    (name === lockedSlug || lookupScrapbook.data?.is_unlocked === false);
+
+  const showPasscode = isExisting ? requiresPasscode : isPrivate;
+
+  function getPasscodeError() {
+    if (isPasscodeInvalid) return "Please enter four digits!";
+
+    const error = unlockScrapbook.error?.message;
+
+    if (!error) return undefined;
+
+    switch (error) {
+      case "RATE_LIMITED":
+        return "Too many attempts. Please wait a minute!";
+      case "INVALID_PIN":
+        return "Incorrect PIN :( Please try again.";
+      default:
+        return "Something went wrong. Please try again.";
+    }
+  }
+
+  function resetPasscode() {
     setPasscode("");
+    setIsPasscodeInvalid(false);
+  }
+
+  function resetMutations() {
+    createScrapbook.reset();
+    lookupScrapbook.reset();
+    unlockScrapbook.reset();
+  }
+
+  function resetForm() {
+    resetPasscode();
+    resetMutations();
     setName("");
     setIsNameInvalid(false);
+    setIsPrivate(false);
+  }
+
+  function handleNameChange(value: string) {
+    resetMutations();
+
+    if (isExisting) {
+      resetPasscode();
+    }
+
+    setIsNameInvalid(!validNamePattern.test(value));
+    setName(value);
+  }
+
+  function handlePasscodeChange(value: string) {
+    createScrapbook.reset();
+    unlockScrapbook.reset();
+    setPasscode(value);
+    setIsPasscodeInvalid(false);
+  }
+
+  function handlePrivacyChange() {
+    createScrapbook.reset();
+    resetPasscode();
+    setIsPrivate((prev) => !prev);
+  }
+
+  function handleModeChange() {
+    if (isPending) return;
+
+    resetForm();
+    setIsExisting((prev) => !prev);
     document.getElementById("scrapbook-name")?.focus();
-  }, [reset, isPending]);
+  }
+
+  function validateForm() {
+    if (!name || isNameInvalid) {
+      setIsNameInvalid(true);
+      document.getElementById("scrapbook-name")?.focus();
+      return false;
+    }
+
+    if (showPasscode && passcode.length !== PASSCODE_LENGTH) {
+      setIsPasscodeInvalid(true);
+      document.getElementById("passcode")?.focus();
+      return false;
+    }
+
+    return true;
+  }
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (isPending) return;
+    if (isPending || !validateForm()) return;
 
-    if (isNameInvalid || !name) {
-      alert("Please fill out a valid name");
+    if (!isExisting) {
+      createScrapbook.mutate({
+        slug: name,
+        passcode: isPrivate ? passcode : undefined,
+      });
       return;
     }
 
-    if (isExisting) {
-      router.push(`/${name}`);
+    if (requiresPasscode) {
+      unlockScrapbook.mutate({
+        slug: name,
+        passcode,
+      });
       return;
     }
 
-    if (isPrivate) {
-      alert("Private scrapbooks are not available yet.");
-      return;
-    }
-
-    createScrapbook.mutate(name);
+    lookupScrapbook.mutate(name);
   }
 
   const scrapbookFields = (
@@ -130,7 +227,9 @@ export default function ScrapbookAccess({
       className={isExisting ? undefined : "gap-6"}
     >
       <FieldInput
-        isInvalid={isNameInvalid || createScrapbook.isError}
+        isInvalid={
+          isNameInvalid || createScrapbook.isError || lookupScrapbook.isError
+        }
         id="scrapbook-name"
         value={name}
         onChange={handleNameChange}
@@ -147,41 +246,38 @@ export default function ScrapbookAccess({
         }
         errorMessage={
           createScrapbook.error?.message ??
+          lookupScrapbook.error?.message ??
           "No spaces, just dashes. And only numbers and letters please."
         }
       />
       {!isExisting && (
-        <>
-          <Field>
-            <SwitchButton
-              accessibleLabel="Private scrapbook"
-              checked={isPrivate}
-              labels={privacyLabels}
-              onChange={handlePrivacyChange}
-            />
-          </Field>
-          {isPrivate && (
-            <Field>
-              <FieldLabel htmlFor="passcode">Create a 4-digit PIN.</FieldLabel>
-              <NumberInput
-                id="passcode"
-                value={passcode}
-                onChange={handlePasscodeChange}
-                aria-invalid={isPasscodeInvalid || undefined}
-                aria-describedby={
-                  isPasscodeInvalid
-                    ? "passcode-help passcode-error"
-                    : "passcode-help"
-                }
-              />
-              {isPasscodeInvalid && (
-                <FieldError id="passcode-error" role="alert">
-                  Enter all four digits.
-                </FieldError>
-              )}
-            </Field>
+        <Field>
+          <SwitchButton
+            accessibleLabel="Private scrapbook"
+            checked={isPrivate}
+            labels={privacyLabels}
+            onChange={handlePrivacyChange}
+          />
+        </Field>
+      )}
+      {showPasscode && (
+        <Field>
+          <FieldLabel htmlFor="passcode">
+            {isExisting ? "Enter your 4-digit PIN." : "Create a 4-digit PIN."}
+          </FieldLabel>
+          <NumberInput
+            id="passcode"
+            value={passcode}
+            onChange={handlePasscodeChange}
+            aria-invalid={Boolean(getPasscodeError())}
+            aria-describedby={getPasscodeError() ? "passcode-error" : undefined}
+          />
+          {getPasscodeError() && (
+            <FieldError id="passcode-error" role="alert">
+              {getPasscodeError()}
+            </FieldError>
           )}
-        </>
+        </Field>
       )}
       <Field>
         <Button
@@ -189,8 +285,8 @@ export default function ScrapbookAccess({
           variant="link"
           className="w-full no-underline hover:underline text-foreground justify-start p-0"
         >
-          {isPending ? "Creating scrapbook..." : "Enter your scrapbook"}
-          <ArrowRightIcon />
+          Enter your scrapbook
+          {isPending ? <Spinner /> : <ArrowRightIcon />}
         </Button>
       </Field>
     </FieldGroup>
