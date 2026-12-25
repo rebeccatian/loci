@@ -188,12 +188,10 @@ function ForgetAccess({
         if (lock.isError) lock.reset();
       }}
     >
-      <DialogTrigger
-        render={<Button variant="link" className="px-1 no-underline" />}
-      >
-        <SignOutIcon /> Forget access in this browser
+      <DialogTrigger render={<Button variant="link" className="px-0" />}>
+        <SignOutIcon /> Clear Edit Access
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="border border-foreground">
         <DialogTitle>Forget access in this browser?</DialogTitle>
         <p className="text-sm">
           This clears saved access to this scrapbook across all tabs in this
@@ -249,8 +247,7 @@ export default function ScrapbookActions({
   }, [router, slug]);
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-4 gap-y-1">
-      {editMode && <ForgetAccess slug={slug} isPrivate={isPrivate} />}
+    <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-4 gap-y-1 bg-[url('/nature.jpg')] bg-cover px-3 py-2">
       {editMode && (
         <PrivacySwitch
           slug={slug}
@@ -261,7 +258,9 @@ export default function ScrapbookActions({
           }}
         />
       )}
-      <ShareLinkButton slug={slug} editMode={editMode} isPrivate={isPrivate} />
+      <ShareLinkButton slug={slug} editMode={editMode} isPrivate={isPrivate}>
+        {editMode && <ForgetAccess slug={slug} isPrivate={isPrivate} />}
+      </ShareLinkButton>
     </div>
   );
 }

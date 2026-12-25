@@ -1,5 +1,7 @@
 "use client";
 
+import type { MemoryLocation } from "./memory";
+
 type MapOptions = {
   center: { lat: number; lng: number };
   zoom: number;
@@ -38,6 +40,10 @@ export type GoogleAutocompleteSessionToken = InstanceType<
 >;
 
 export type GoogleMapInstance = {
+  addListener: (
+    event: "tilesloaded",
+    listener: () => void,
+  ) => { remove: () => void };
   fitBounds: (bounds: unknown, padding?: number) => void;
   setCenter: (center: LatLngLiteral) => void;
   setZoom: (zoom: number) => void;
@@ -53,6 +59,7 @@ type GoogleMarkerLibrary = {
 };
 
 type GooglePlacesLibrary = {
+  Place: new (options: { id: string }) => GooglePlace;
   AutocompleteSessionToken: new () => object;
   AutocompleteSuggestion: {
     fetchAutocompleteSuggestions: (request: {
@@ -132,13 +139,32 @@ export async function loadPlacesLibrary(apiKey: string) {
     return window.google.maps.importLibrary("places");
   }
 
-  const { AutocompleteSuggestion, AutocompleteSessionToken } =
+  const { Place, AutocompleteSuggestion, AutocompleteSessionToken } =
     window.google?.maps.places ?? {};
-  if (AutocompleteSuggestion && AutocompleteSessionToken) {
-    return { AutocompleteSuggestion, AutocompleteSessionToken };
+  if (Place && AutocompleteSuggestion && AutocompleteSessionToken) {
+    return { Place, AutocompleteSuggestion, AutocompleteSessionToken };
   }
 
   throw new Error(
     "Google Places could not be loaded. Make sure Places API (New) is enabled.",
   );
+}
+
+export async function resolvePlace(
+  apiKey: string,
+  placeId: string,
+): Promise<MemoryLocation> {
+  if (!apiKey) throw new Error("Google Maps API key is missing.");
+  const { Place } = await loadPlacesLibrary(apiKey);
+  const place = new Place({ id: placeId });
+  await place.fetchFields({ fields: ["formattedAddress", "location"] });
+  if (!place.location) throw new Error("Place has no coordinates.");
+  const lat = place.location.lat();
+  const lng = place.location.lng();
+  return {
+    placeId,
+    lat,
+    lng,
+    label: place.formattedAddress || `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+  };
 }

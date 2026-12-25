@@ -41,13 +41,14 @@ export default async function ScrapbookPage({
 
   return (
     <main className="map-page mt-6 flex min-h-0 flex-1 flex-col gap-4 px-6 pb-6">
-      <QueryProvider>
-        <ScrapbookActions scrapbook={scrapbook} editMode={editMode} />
+      <QueryProvider key={slug}>
         <MemoryBrowser
           editMode={editMode}
           apiKey={googleMapsApiKey}
           mapId={googleMapsMapId}
-        />
+        >
+          <ScrapbookActions scrapbook={scrapbook} editMode={editMode} />
+        </MemoryBrowser>
       </QueryProvider>
     </main>
   );

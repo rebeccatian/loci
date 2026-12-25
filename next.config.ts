@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Six 10 MiB photos plus multipart headers and memory fields.
+  experimental: { proxyClientMaxBodySize: 64 * 1024 * 1024 },
   async rewrites() {
     return [
       {

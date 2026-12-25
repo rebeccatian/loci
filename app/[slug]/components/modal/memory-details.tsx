@@ -2,8 +2,8 @@ import type { Ref } from "react";
 import { Button } from "@/components/ui/button";
 import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { SavedMemory } from "@/lib/memory";
-import DeleteMemoryButton from "./delete-memory-button";
 import MemoryImageGrid from "./memory-image-grid";
+import DeleteMemoryButton from "./delete-memory-button";
 
 type MemoryDetailsProps = {
   memory: SavedMemory;
@@ -41,10 +41,7 @@ export default function MemoryDetails({
             {memory.description || "No description added."}
           </p>
         </div>
-        <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase">Images</p>
-          <MemoryImageGrid attachments={memory.attachments} />
-        </div>
+        <MemoryImageGrid attachments={memory.attachments} />
       </div>
     </>
   );

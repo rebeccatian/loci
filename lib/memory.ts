@@ -4,24 +4,15 @@ export const memoryLimits = {
   photoSize: 10 * 1024 * 1024,
 } as const;
 
-export type SerializedAttachment = {
+export type SavedPhoto = {
   id: string;
   name: string;
-  type: string;
-  size: number;
-  lastModified: number;
-  dataUrl: string;
+  imageUrl: string;
+  thumbnailUrl: string;
 };
 
-export function attachmentId({
-  name,
-  lastModified,
-  size,
-}: Pick<File, "name" | "lastModified" | "size">) {
-  return `${name}-${lastModified}-${size}`;
-}
-
-export type EditableAttachment = SerializedAttachment & { file?: File };
+export type EditableAttachment =
+  SavedPhoto | { id: string; name: string; file: File };
 
 export type MemoryLocation = {
   label: string;
@@ -34,18 +25,16 @@ export type MemoryDraft = {
   memoryDate: string;
   description: string;
   location: MemoryLocation | null;
-  attachments: EditableAttachment[];
+  // Omitted until the user changes the photo selection. An empty list removes all.
+  attachments?: EditableAttachment[];
 };
 
-export type MemoryRequest = Pick<MemoryDraft, "memoryDate" | "description"> & {
-  variant: "create" | "edit";
-  place: string;
-  location: MemoryLocation;
-  attachments: SerializedAttachment[];
-};
-
-export type SavedMemory = MemoryRequest & {
+export type SavedMemory = Omit<MemoryDraft, "attachments"> & {
+  attachments: SavedPhoto[];
   id: string;
+  place: string;
   createdAt: string;
-  updatedAt?: string;
+  updatedAt: string;
 };
+
+export type MappedMemory = SavedMemory & { location: MemoryLocation };

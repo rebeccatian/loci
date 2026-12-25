@@ -57,8 +57,8 @@ export default function DeleteMemoryButton({
             Delete memory?
           </AlertDialog.Title>
           <AlertDialog.Description className="wrap-break-word text-sm text-muted-foreground">
-            This will permanently delete the memory for {memory.place} and its
-            photos.
+            This will permanently delete the memory for {memory.place}
+            {memory.attachments.length > 0 && " and its photos"}.
           </AlertDialog.Description>
           {error && (
             <p role="alert" className="text-sm text-destructive">

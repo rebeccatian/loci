@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useContext } from "react";
 import type { ReactNode, SubmitEvent } from "react";
 import { ArrowRightIcon, CheckIcon } from "@phosphor-icons/react";
 import Image from "next/image";
@@ -8,6 +8,7 @@ import { Toast } from "@base-ui/react";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
+import { PageLoading } from "@/app/page-reveal";
 import FieldInput from "./field-input";
 import LogInButton from "./log-in-button";
 import SwitchButton from "../switches/switch-text";
@@ -45,10 +46,11 @@ export default function ScrapbookAccess({
   const [isExisting, setIsExisting] = useState(Boolean(initialAccess));
 
   const router = useRouter();
+  const pageLoading = useContext(PageLoading);
   const toastManager = Toast.useToastManager();
 
   useEffect(() => {
-    if (!missingSlug) return;
+    if (pageLoading || !missingSlug) return;
 
     const url = new URL(window.location.href);
     if (!url.searchParams.has("missing")) return;
@@ -62,7 +64,7 @@ export default function ScrapbookAccess({
     url.searchParams.delete("missing");
     // replaceState() cleans up the URL while preserving the form's local state
     window.history.replaceState(null, "", url);
-  }, [missingSlug, toastManager]);
+  }, [missingSlug, pageLoading, toastManager]);
 
   const createScrapbook = useMutation({
     mutationFn: scrapbooksApi.create,
@@ -344,6 +346,7 @@ export default function ScrapbookAccess({
             contentClassName="relative"
           >
             <Image
+              data-page-image
               className="absolute -top-8 -left-14 z-10"
               src="/star.png"
               alt=""
@@ -351,6 +354,7 @@ export default function ScrapbookAccess({
               height={64}
             />
             <Image
+              data-page-image
               className="absolute top-2 -left-10 z-10"
               src="/star.png"
               alt=""

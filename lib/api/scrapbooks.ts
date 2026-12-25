@@ -2,7 +2,7 @@ import { apiRequest } from "./request";
 
 const endpoint = "/api/scrapbooks";
 
-export type Scrapbook = {
+type Scrapbook = {
   id: number;
   slug: string;
   created_at: string;
@@ -15,11 +15,11 @@ export type ScrapbookLookup = {
   can_edit: boolean;
 };
 
-export type CreateScrapbookRequest = Pick<Scrapbook, "slug"> & {
+type CreateScrapbookRequest = Pick<Scrapbook, "slug"> & {
   editor_pin: string;
 };
 
-export type UnlockScrapbookRequest = Pick<Scrapbook, "slug"> & {
+type UnlockScrapbookRequest = Pick<Scrapbook, "slug"> & {
   role: "viewer" | "editor";
   passcode: string;
 };

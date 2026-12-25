@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { CopyIcon, ShareNetworkIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,12 +11,14 @@ import {
 } from "@/components/ui/dialog";
 
 type ShareLinkProps = {
+  children?: ReactNode;
   slug: string;
   editMode: boolean;
   isPrivate: boolean;
 };
 
 export default function ShareLinkButton({
+  children,
   slug,
   editMode,
   isPrivate,
@@ -73,7 +75,7 @@ export default function ShareLinkButton({
       >
         <ShareNetworkIcon /> Share
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogTitle>Share scrapbook</DialogTitle>
         {linkField(
           "View link",
@@ -96,6 +98,7 @@ export default function ShareLinkButton({
         <p role="status" className="text-sm font-semibold empty:hidden">
           {message}
         </p>
+        {children && <div className="border-t pt-2">{children}</div>}
       </DialogContent>
     </Dialog>
   );

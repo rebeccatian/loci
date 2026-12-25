@@ -3,7 +3,6 @@ import { Outfit, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
-import Image from "next/image";
 
 const playfairDisplayHeading = Playfair_Display({
   subsets: ["latin"],

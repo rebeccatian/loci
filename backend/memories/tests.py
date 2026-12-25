@@ -102,6 +102,49 @@ class MemoryAccessTests(APITestCase):
             )
         self.assertTrue(Scrapbook.objects.get().check_viewer_pin("4567"))
 
+    def test_list_and_create_are_scoped_to_the_url(self):
+        other = self.client.post(
+            "/api/scrapbooks", {"slug": "other", "editor_pin": "4321"}, format="json"
+        )
+        other_url = "/api/scrapbooks/other/memories"
+        self.assertEqual(self.client.get(other_url).json(), [])
+        payload = {
+            **self.data,
+            "place_id": "another-place",
+            "description": "A second entry",
+        }
+        response = self.client.post(
+            other_url,
+            {**payload, "scrapbook": Scrapbook.objects.get(slug="trip").pk},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(
+            Memory.objects.get(pk=response.data["id"]).scrapbook_id, other.data["id"]
+        )
+        self.assertEqual(self.client.get(other_url).json(), [response.json()])
+        self.assertEqual(
+            [item["place_id"] for item in self.client.get(self.url).json()], ["test"]
+        )
+
+    def test_invalid_memory_fields_do_not_change_saved_entry(self):
+        before = self.client.get(self.url).json()
+        for field, value in (
+            ("place_id", ""),
+            ("memory_date", "invalid"),
+            ("description", "a" * 251),
+        ):
+            with self.subTest(field=field):
+                payload = {**self.data, field: value}
+                self.assertEqual(
+                    self.client.put(self.detail, payload, format="json").status_code,
+                    400,
+                )
+                self.assertEqual(
+                    self.client.post(self.url, payload, format="json").status_code, 400
+                )
+        self.assertEqual(self.client.get(self.url).json(), before)
+
     def test_editor_cannot_target_another_scrapbooks_memory(self):
         other = Scrapbook.objects.create(slug="other")
         memory = Memory.objects.create(scrapbook=other, **self.data)
@@ -126,6 +169,12 @@ class MemoryAccessTests(APITestCase):
                 self.privacy, {"viewer_pin": "4567"}, format="json"
             ).status_code,
             403,
+        )
+        self.assertEqual(
+            browser.post(self.url, self.data, format="json").status_code, 403
+        )
+        self.assertEqual(
+            browser.put(self.detail, self.data, format="json").status_code, 403
         )
         self.assertEqual(browser.delete(self.detail).status_code, 403)
         self.assertEqual(Memory.objects.count(), 1)

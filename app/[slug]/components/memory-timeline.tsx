@@ -2,9 +2,12 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useRef } from "react";
-import { useMemories } from "../hooks/use-memories";
+import { Card } from "@/components/ui/card";
+import { Tape } from "@/components/ui/tape";
+import type { MemoryList } from "../hooks/use-memories";
 
 type MemoryTimelineProps = {
+  collection: MemoryList;
   selectedId: string | null;
   onSelect: (id: string) => void;
 };
@@ -16,10 +19,11 @@ const monthLabel = new Intl.DateTimeFormat("en", {
 });
 
 export default function MemoryTimeline({
+  collection,
   selectedId,
   onSelect,
 }: MemoryTimelineProps) {
-  const { data: memories = [], isPending, error } = useMemories();
+  const { memories, isPending, error } = collection;
   const selectedEntry = useRef<HTMLButtonElement>(null);
   const entries = useMemo(
     () =>
@@ -36,44 +40,68 @@ export default function MemoryTimeline({
   }, [selectedId, entries]);
 
   if (isPending) return <p>Loading entries…</p>;
-  if (!entries.length) return <p>{error?.message ?? "No entries yet."}</p>;
+  if (!entries.length)
+    return (
+      <Card
+        className="border-white"
+        contentClassName="border-dotted border bg-white shadow-none"
+      >
+        {error?.message ?? "Nothing saved yet!"}
+      </Card>
+    );
 
   return (
-    <ol aria-label="Entries" className="space-y-3 p-1">
-      {entries.map(({ id, place, memoryDate, attachments }, index) => (
-        <li key={id}>
-          {memoryDate.slice(0, 7) !==
-            entries[index - 1]?.memoryDate.slice(0, 7) && (
-            <h2 className="mb-2 font-semibold">
-              {monthLabel.format(new Date(memoryDate))}
-            </h2>
-          )}
-          <button
-            type="button"
-            ref={selectedId === id ? selectedEntry : null}
-            aria-current={selectedId === id}
-            className="flex w-full gap-3 text-left aria-current:outline"
-            onClick={() => onSelect(id)}
-          >
-            {attachments[0] && (
-              <Image
-                src={attachments[0].dataUrl}
-                alt=""
-                width={56}
-                height={56}
-                className="size-14 shrink-0 object-cover"
-                unoptimized
-              />
+    <ol aria-label="Entries" className="space-y-3 p-1 h-fit">
+      {entries.map(
+        ({ id, place, memoryDate, description, attachments }, index) => (
+          <li key={id}>
+            {memoryDate.slice(0, 7) !==
+              entries[index - 1]?.memoryDate.slice(0, 7) && (
+              <div className="pt-5 pb-3">
+                <Card
+                  className="relative w-fit border-0 shadow-sm uppercase"
+                  contentClassName="p-4 bg-amber-50"
+                >
+                  <Tape />
+                  <h2>{monthLabel.format(new Date(memoryDate))}</h2>
+                </Card>
+              </div>
             )}
-            <span className="min-w-0">
-              <span className="block truncate">{place}</span>
-              <time className="text-sm" dateTime={memoryDate}>
-                {memoryDate}
-              </time>
-            </span>
-          </button>
-        </li>
-      ))}
+            <button
+              type="button"
+              ref={selectedId === id ? selectedEntry : null}
+              aria-current={selectedId === id}
+              className="block w-full rounded-sm bg-white p-4 shadow-md text-left hover:bg-pink-100 focus-visible:bg-pink-100 aria-current:outline"
+              onClick={() => onSelect(id)}
+            >
+              <span className="flex items-center gap-3 p-4 border border-dashed">
+                {attachments[0] && (
+                  <Image
+                    data-page-image
+                    src={attachments[0].thumbnailUrl}
+                    width={64}
+                    height={64}
+                    unoptimized
+                    alt=""
+                    className="size-16 shrink-0 object-cover"
+                  />
+                )}
+                <span className="min-w-0">
+                  <span className="block truncate">{place}</span>
+                  {description && (
+                    <span className="block truncate text-sm text-muted-foreground">
+                      {description}
+                    </span>
+                  )}
+                  <time className="text-sm" dateTime={memoryDate}>
+                    {memoryDate}
+                  </time>
+                </span>
+              </span>
+            </button>
+          </li>
+        ),
+      )}
     </ol>
   );
 }

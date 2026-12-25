@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import type { GoogleMapInstance } from "@/lib/google-maps";
-import type { SavedMemory } from "@/lib/memory";
+import type { MappedMemory } from "@/lib/memory";
 
 export function useMemoryMarkers(
   map: GoogleMapInstance | null,
-  memories: SavedMemory[],
+  memories: MappedMemory[],
   onSelect: (id: string) => void,
 ) {
   useEffect(() => {

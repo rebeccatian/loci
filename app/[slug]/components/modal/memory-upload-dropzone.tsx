@@ -1,37 +1,26 @@
 "use client";
 
-import {
-  ChangeEvent,
-  DragEvent,
-  memo,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useRef, useState } from "react";
 import Image from "next/image";
 import { XIcon } from "@phosphor-icons/react";
-
 import { Button } from "@/components/ui/button";
-import {
-  attachmentId,
-  memoryLimits,
-  type EditableAttachment,
-} from "@/lib/memory";
+import { memoryLimits, type EditableAttachment } from "@/lib/memory";
 
-const { photos: maxFileCount, photoSize: maxFileSize } = memoryLimits;
-const sizeLabel = `${maxFileSize / 1024 ** 2}MB`;
+const { photos: maxCount, photoSize: maxSize } = memoryLimits;
+const formats = ["image/jpeg", "image/png", "image/webp"];
+const jpegExtensions = [".jpg", ".jpeg"];
 
-type PreviewFile = {
-  attachment: EditableAttachment;
-  previewUrl: string;
-  isObjectUrl: boolean;
-};
+function isSupportedPhoto(file: File) {
+  if (formats.includes(file.type)) return true;
+  // Some file pickers return an empty or generic MIME type for JPEGs.
+  const name = file.name.toLowerCase();
+  return jpegExtensions.some((extension) => name.endsWith(extension));
+}
 
 type MemoryUploadDropzoneProps = {
   attachments: EditableAttachment[];
   onAttachmentsChange: (attachments: EditableAttachment[]) => void;
+  disabled: boolean;
 };
 
 function formatFileSize(size: number) {
@@ -42,191 +31,137 @@ function formatFileSize(size: number) {
   return `${(size / 1024 / 1024).toFixed(1)} MB`;
 }
 
-function MemoryUploadDropzone({
+function LocalPreview({ file }: { file: File }) {
+  const preview = useCallback(
+    (node: HTMLImageElement | null) => {
+      if (!node) return;
+      const url = URL.createObjectURL(file);
+      node.src = url;
+      return () => URL.revokeObjectURL(url);
+    },
+    [file],
+  );
+  // Local files have no server URL to optimize.
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img ref={preview} alt="" className="size-full object-cover" />;
+}
+
+export default function MemoryUploadDropzone({
   attachments,
   onAttachmentsChange,
+  disabled,
 }: MemoryUploadDropzoneProps) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [fileError, setFileError] = useState("");
-  const hasReachedFileLimit = attachments.length >= maxFileCount;
+  const input = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState("");
 
-  const previewFiles = useMemo<PreviewFile[]>(
-    () =>
-      attachments.map((attachment) => ({
-        attachment,
-        previewUrl: attachment.file
-          ? URL.createObjectURL(attachment.file)
-          : attachment.dataUrl,
-        isObjectUrl: Boolean(attachment.file),
-      })),
-    [attachments],
-  );
-
-  useEffect(() => {
-    return () => {
-      previewFiles.forEach(({ previewUrl, isObjectUrl }) => {
-        if (isObjectUrl) {
-          URL.revokeObjectURL(previewUrl);
-        }
-      });
-    };
-  }, [previewFiles]);
-
-  const openFilePicker = useCallback(() => {
-    fileInputRef.current?.click();
-  }, []);
-
-  const addFiles = useCallback(
-    (selectedFiles: FileList | File[]) => {
-      const incomingFiles = Array.from(selectedFiles);
-      const imageFiles = incomingFiles.filter((file) =>
-        file.type.startsWith("image/"),
-      );
-      const validFiles = imageFiles.filter((file) => file.size <= maxFileSize);
-      const existingFileNames = new Set(
-        attachments.map((attachment) => attachment.name),
-      );
-      const duplicateFileNames = new Set<string>();
-      const uniqueFiles = validFiles.filter((file) => {
-        if (
-          existingFileNames.has(file.name) ||
-          duplicateFileNames.has(file.name)
-        ) {
-          duplicateFileNames.add(file.name);
-          return false;
-        }
-
-        existingFileNames.add(file.name);
-        return true;
-      });
-      const filesToAdd = uniqueFiles
-        .slice(0, maxFileCount - attachments.length)
-        .map((file) => ({
-          id: attachmentId(file),
-          name: file.name,
-          type: file.type,
-          size: file.size,
-          lastModified: file.lastModified,
-          dataUrl: "",
-          file,
-        }));
-
-      onAttachmentsChange([...attachments, ...filesToAdd]);
-
-      if (imageFiles.length < incomingFiles.length) {
-        setFileError("Only image files can be added.");
-        return;
+  function addFiles(files: FileList) {
+    if (disabled || !files.length) return;
+    const next = [...attachments];
+    const errors = new Set<string>();
+    for (const file of files) {
+      if (next.length >= maxCount) {
+        errors.add(`Choose up to ${maxCount} photos.`);
+        break;
       }
-
-      if (validFiles.length < imageFiles.length) {
-        setFileError(
-          `Some images were larger than ${sizeLabel} and were not added.`,
-        );
-        return;
+      if (!isSupportedPhoto(file)) {
+        errors.add("Choose JPG, JPEG, PNG or WebP photos.");
+        continue;
       }
-
-      if (duplicateFileNames.size) {
-        setFileError("Duplicate images cannot be added.");
-        return;
+      if (file.size > maxSize) {
+        errors.add("Each photo must be 10 MiB or smaller.");
+        continue;
       }
-
-      if (attachments.length + validFiles.length > maxFileCount) {
-        setFileError(
-          `Max limit reached. Only ${maxFileCount} photos can be uploaded.`,
-        );
-        return;
+      if (next.some((photo) => photo.name === file.name)) {
+        errors.add("A photo with that name is already selected.");
+        continue;
       }
-
-      setFileError("");
-    },
-    [attachments, onAttachmentsChange],
-  );
-
-  const removeAttachment = useCallback(
-    (attachmentToRemove: EditableAttachment) => {
-      onAttachmentsChange(
-        attachments.filter(
-          (attachment) => attachment.id !== attachmentToRemove.id,
-        ),
-      );
-      setFileError("");
-    },
-    [attachments, onAttachmentsChange],
-  );
-
-  const handleFileChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      if (event.currentTarget.files) {
-        addFiles(event.currentTarget.files);
-      }
-
-      event.currentTarget.value = "";
-    },
-    [addFiles],
-  );
-
-  const handleDrop = useCallback(
-    (event: DragEvent<HTMLDivElement>) => {
-      event.preventDefault();
-      addFiles(event.dataTransfer.files);
-    },
-    [addFiles],
-  );
+      next.push({ id: crypto.randomUUID(), name: file.name, file });
+    }
+    if (next.length !== attachments.length) onAttachmentsChange(next);
+    setError([...errors].join(" "));
+  }
 
   return (
-    <div
-      className="space-y-3 border border-border p-4"
+    <fieldset
+      disabled={disabled}
+      className="min-w-0 space-y-3 border border-border p-4"
       onDragOver={(event) => event.preventDefault()}
-      onDrop={handleDrop}
+      onDrop={(event) => {
+        event.preventDefault();
+        addFiles(event.dataTransfer.files);
+      }}
     >
+      <legend className="px-1 text-xs font-semibold uppercase">
+        Photos ({attachments.length}/{maxCount})
+      </legend>
       <input
-        ref={fileInputRef}
+        ref={input}
         type="file"
-        accept="image/*"
+        accept={[...formats, ...jpegExtensions].join(",")}
         multiple
         hidden
-        onChange={handleFileChange}
+        onChange={(event) => {
+          if (event.target.files) addFiles(event.target.files);
+          event.target.value = "";
+        }}
       />
       {attachments.length > 0 && (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {previewFiles.map(({ attachment, previewUrl }) => (
-            <li key={attachment.id} className="min-w-0 border p-1">
+          {attachments.map((photo) => (
+            <li key={photo.id} className="min-w-0 border border-black p-1">
               <div className="relative aspect-square">
-                <Image
-                  src={previewUrl}
-                  alt=""
-                  fill
-                  unoptimized
-                  className="object-cover"
-                />
+                {"file" in photo ? (
+                  <LocalPreview file={photo.file} />
+                ) : (
+                  <Image
+                    src={photo.thumbnailUrl}
+                    alt=""
+                    fill
+                    unoptimized
+                    className="object-cover"
+                  />
+                )}
               </div>
-              <p className="truncate text-sm">{attachment.name}</p>
-              <p className="text-xs text-muted-foreground">
-                {formatFileSize(attachment.size)}
-              </p>
+              <p className="truncate text-sm">{photo.name}</p>
+              {"file" in photo && (
+                <p className="text-xs text-muted-foreground">
+                  {formatFileSize(photo.file.size)}
+                </p>
+              )}
               <Button
                 variant="ghost"
                 className="flex p-0 hover:border-0 hover:text-gray-600 font-medium"
-                onClick={() => removeAttachment(attachment)}
+                aria-label={`Remove ${photo.name}`}
+                onClick={() => {
+                  onAttachmentsChange(
+                    attachments.filter(({ id }) => id !== photo.id),
+                  );
+                  setError("");
+                }}
               >
-                <p>Remove</p>
-                <XIcon />
+                Remove <XIcon />
               </Button>
             </li>
           ))}
         </ul>
       )}
-      {!hasReachedFileLimit && (
-        <Button variant="outline" onClick={openFilePicker}>
-          {attachments.length ? "Add more photos" : "Browse photos"}
-        </Button>
+      {attachments.length < maxCount && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" onClick={() => input.current?.click()}>
+            {attachments.length ? "Add more photos" : "Browse photos"}
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            or drop them here
+          </span>
+        </div>
       )}
-      <p className="text-xs">Images up to {sizeLabel} each</p>
-      <p role="status" className="text-xs text-destructive empty:hidden">
-        {fileError}
+      <p className="text-xs text-muted-foreground">
+        JPG, JPEG, PNG or WebP up to 10 MiB each. Only optimized copies are
+        saved.
       </p>
-    </div>
+      <p role="status" className="text-xs text-destructive empty:hidden">
+        {error}
+      </p>
+    </fieldset>
   );
 }
-
-export default memo(MemoryUploadDropzone);
