@@ -22,7 +22,7 @@ export default function ScrapbookAccessPage({
 }: ScrapbookAccessPageProps) {
   return (
     <PageReveal>
-      <div className="relative isolate flex w-full flex-1 flex-col items-center overflow-x-clip pt-6">
+      <div className="relative isolate flex min-h-0 w-full flex-1 flex-col items-center overflow-x-clip pt-6">
         <Image
           data-page-image
           className="absolute translate-x-1/4 -top-20 left-10 -z-5 hidden h-auto lg:block"

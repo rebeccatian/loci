@@ -71,7 +71,7 @@ export default function GoogleMapDisplay({
           </div>
           <div className="relative isolate aspect-7/4 w-full max-w-md shrink-0">
             <div className="absolute top-[20%] right-[30%] bottom-[16%] left-[21%] flex flex-col items-center justify-center gap-0.5 bg-white px-1 py-0.5 text-center sm:gap-2 sm:px-6 sm:pt-1 sm:pb-5">
-              {editMode && (
+              {editMode ? (
                 <DialogTrigger
                   render={
                     <Button
@@ -82,6 +82,11 @@ export default function GoogleMapDisplay({
                 >
                   Create your first entry
                 </DialogTrigger>
+              ) : (
+                <p className="px-6 text-sm sm:text-base">
+                  No entries for this scrapbook yet! And sadly you are in
+                  read-only mode.
+                </p>
               )}
             </div>
             <Image

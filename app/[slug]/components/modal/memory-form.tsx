@@ -114,7 +114,7 @@ export default function MemoryForm({
             <Input
               id={dateId}
               type="date"
-              className="w-full"
+              className="block w-full min-w-0 max-w-full overflow-hidden"
               value={memoryDate}
               onChange={(event) =>
                 updateDraft({ memoryDate: event.currentTarget.value })
