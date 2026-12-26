@@ -81,6 +81,8 @@ else:
     SECRET_KEY = "django-insecure-br0898tap0b#+!#j9@ew#09yol-yviphgf-%&b47bucf*1@es#"
     ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
     CSRF_TRUSTED_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    if dev_origin := os.getenv("DEV_FRONTEND_ORIGIN"):
+        CSRF_TRUSTED_ORIGINS.append(dev_origin.rstrip("/"))
 
 
 # Application definition

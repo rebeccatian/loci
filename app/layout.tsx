@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Outfit, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
@@ -10,6 +10,8 @@ const playfairDisplayHeading = Playfair_Display({
 });
 
 const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
+
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export const metadata: Metadata = {
   title: "Loci",
@@ -32,7 +34,7 @@ export default function RootLayout({
         playfairDisplayHeading.variable,
       )}
     >
-      <body className="flex h-svh min-h-svh flex-col">
+      <body className="flex min-h-dvh flex-col">
         <header className="flex shrink-0 justify-between gap-2 p-4 bg-amber-50 border-dashed border-b z-10">
           <Link href="/" className="self-center text-lg">
             Loci

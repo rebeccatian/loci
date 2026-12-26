@@ -114,6 +114,7 @@ export default function MemoryForm({
             <Input
               id={dateId}
               type="date"
+              className="w-auto self-stretch"
               value={memoryDate}
               onChange={(event) =>
                 updateDraft({ memoryDate: event.currentTarget.value })
