@@ -101,8 +101,17 @@ export function useSaveMemory() {
   const { slug, client, update } = useCollection();
   return useMutation({
     gcTime: 0,
-    mutationFn: ({ id, draft }: { id?: string; draft: MemoryDraft }) =>
-      memoriesApi.save(slug, draft, id),
+    mutationFn: ({
+      memory,
+      draft,
+    }: {
+      memory?: SavedMemory;
+      draft: MemoryDraft;
+    }) => memoriesApi.save(slug, draft, memory),
+    onError: (error) => {
+      if ("status" in error && error.status === 409)
+        return client.invalidateQueries({ queryKey: memoryKey(slug) });
+    },
     onSuccess: (saved, { draft }) => {
       // Autocomplete already fetched this place. Reuse it for the new pin.
       if (draft.location)

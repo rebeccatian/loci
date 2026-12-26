@@ -1,5 +1,5 @@
 import { apiRequest } from "./request";
-import type { MemoryDraft } from "@/lib/memory";
+import type { MemoryDraft, SavedMemory } from "@/lib/memory";
 
 export type MemoryRecord = {
   id: string;
@@ -32,6 +32,13 @@ async function request(url: string, options: RequestInit, fallback: string) {
       { status: 403 },
     );
   }
+  if (response.status === 409)
+    throw Object.assign(
+      new Error(
+        "This entry changed elsewhere. Copy your edits, then cancel and reopen it to see the latest version.",
+      ),
+      { status: 409 },
+    );
   if (response.status === 404)
     throw new Error("This scrapbook or memory no longer exists.");
   if (response.status === 413)
@@ -63,11 +70,12 @@ export const memoriesApi = {
   async save(
     slug: string,
     draft: MemoryDraft,
-    id?: string,
+    memory?: Pick<SavedMemory, "id" | "updatedAt">,
   ): Promise<MemoryRecord> {
     if (!draft.location)
       throw new Error("Choose a location from the suggestions.");
     const body = new FormData();
+    if (memory) body.append("expected_updated_at", memory.updatedAt);
     body.append("place_id", draft.location.placeId);
     body.append("memory_date", draft.memoryDate);
     body.append("description", draft.description);
@@ -82,8 +90,8 @@ export const memoriesApi = {
 
     // The browser supplies the multipart boundary.
     const response = await request(
-      endpoint(slug, id),
-      { method: id ? "PUT" : "POST", body },
+      endpoint(slug, memory?.id),
+      { method: memory ? "PUT" : "POST", body },
       "Unable to save this memory.",
     );
     return response.json();

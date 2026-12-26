@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { CopyIcon, ShareNetworkIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,17 +25,22 @@ export default function ShareLinkButton({
   isPrivate,
 }: ShareLinkProps) {
   const [origin, setOrigin] = useState("");
-  const [message, setMessage] = useState("");
-  const viewLink = `${origin}/${encodeURIComponent(slug)}`;
+  const copy = useMutation({
+    mutationFn: async ({ label, url }: { label: string; url: string }) => {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        return `${label} copied.`;
+      }
 
-  async function copyLink(label: string, url: string) {
-    try {
-      await navigator.clipboard.writeText(url);
-      setMessage(`${label} copied.`);
-    } catch {
-      setMessage("Select the link above and copy it manually.");
-    }
-  }
+      const input = document.getElementById(url);
+      if (!(input instanceof HTMLInputElement))
+        throw new Error("Link unavailable");
+      input.focus();
+      input.select();
+      return `${label} selected. Use your device’s Copy command.`;
+    },
+  });
+  const viewLink = `${origin}/${encodeURIComponent(slug)}`;
 
   function linkField(label: string, url: string, hint: string) {
     return (
@@ -53,7 +59,8 @@ export default function ShareLinkButton({
           <Button
             variant="outline"
             aria-label={`Copy ${label.toLowerCase()}`}
-            onClick={() => copyLink(label, url)}
+            disabled={copy.isPending}
+            onClick={() => copy.mutate({ label, url })}
           >
             <CopyIcon /> Copy
           </Button>
@@ -67,7 +74,7 @@ export default function ShareLinkButton({
     <Dialog
       onOpenChange={(open) => {
         if (open) setOrigin(window.location.origin);
-        setMessage("");
+        copy.reset();
       }}
     >
       <DialogTrigger
@@ -96,7 +103,9 @@ export default function ShareLinkButton({
           </p>
         )}
         <p role="status" className="text-sm font-semibold empty:hidden">
-          {message}
+          {copy.isError
+            ? `Bad news we couldn’t copy automatically. Good news you can just select the ${copy.variables.label.toLowerCase()} above and copy it manually!`
+            : copy.data}
         </p>
         {children && <div className="border-t pt-2">{children}</div>}
       </DialogContent>

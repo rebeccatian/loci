@@ -2,6 +2,7 @@
 
 import { useCallback, useState, type ReactNode } from "react";
 import Image from "next/image";
+import hangingStars from "@/public/hanging-stars.png";
 import { PlusIcon } from "@phosphor-icons/react";
 import { DialogTrigger } from "@/components/ui/dialog";
 import PageReveal from "@/app/page-reveal";
@@ -66,11 +67,10 @@ export default function MemoryBrowser({
         </div>
         <Image
           data-page-image
-          className="pointer-events-none relative mx-auto -mt-10 h-auto -z-10"
-          src="/hanging-stars.png"
+          className="pointer-events-none relative mx-auto -mt-10 w-[150px] h-auto -z-10"
+          src={hangingStars}
           alt=""
-          width={150}
-          height={200}
+          sizes="150px"
         />
       </div>
       <div

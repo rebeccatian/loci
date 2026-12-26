@@ -50,6 +50,11 @@ class PhotoOrderField(serializers.JSONField):
         return super().get_value(data)
 
 
+class MemoryConflict(APIException):
+    status_code = 409
+    default_detail = "This entry changed elsewhere."
+
+
 class PhotoStorageError(APIException):
     status_code = 503
     default_detail = "Unable to store these photos. Please try again."
@@ -86,6 +91,7 @@ def arrange_photos(existing, uploads, order):
 
 
 class MemorySerializer(serializers.ModelSerializer):
+    expected_updated_at = serializers.DateTimeField(required=False, write_only=True)
     photos = PhotoListField(
         child=serializers.FileField(),
         required=False,
@@ -107,6 +113,7 @@ class MemorySerializer(serializers.ModelSerializer):
             "description",
             "created_at",
             "updated_at",
+            "expected_updated_at",
             "photos",
             "photo_order",
         )
@@ -137,6 +144,7 @@ class MemorySerializer(serializers.ModelSerializer):
         return self._save_memory(instance, validated_data)
 
     def _save_memory(self, instance, data):
+        expected = data.pop("expected_updated_at", None)
         uploads = data.pop("photos", [])
         order = data.pop("photo_order", None)
         saved_uploads = []
@@ -152,6 +160,8 @@ class MemorySerializer(serializers.ModelSerializer):
                         )
                     except Memory.DoesNotExist as exc:
                         raise NotFound() from exc
+                    if expected is not None and memory.updated_at != expected:
+                        raise MemoryConflict()
                     memory = super().update(memory, data)
 
                 if uploads or order is not None:

@@ -1,5 +1,7 @@
 import type { ScrapbookLookup } from "@/lib/api/scrapbooks";
 import Image from "next/image";
+import bow from "@/public/bow.png";
+import hangingStars from "@/public/hanging-stars.png";
 import { Toast } from "@base-ui/react/toast";
 
 import ScrapbookAccess from "@/components/custom/inputs/scrapbook-access";
@@ -25,19 +27,17 @@ export default function ScrapbookAccessPage({
       <div className="relative isolate flex w-full flex-1 flex-col items-center overflow-x-clip pt-6">
         <Image
           data-page-image
-          className="absolute translate-x-1/4 -top-20 left-10 -z-5 hidden h-auto lg:block"
-          src="/hanging-stars.png"
+          className="absolute translate-x-1/4 -top-20 left-10 -z-5 hidden w-[200px] h-auto lg:block"
+          src={hangingStars}
           alt=""
-          width={200}
-          height={319}
+          sizes="200px"
         />
         <Image
           data-page-image
-          className="absolute translate-x-1/4 -top-20 right-20 -z-5 hidden h-auto lg:block -scale-x-100"
-          src="/hanging-stars.png"
+          className="absolute translate-x-1/4 -top-20 right-20 -z-5 hidden w-[200px] h-auto lg:block -scale-x-100"
+          src={hangingStars}
           alt=""
-          width={200}
-          height={319}
+          sizes="200px"
         />
         <div
           aria-hidden="true"
@@ -60,11 +60,10 @@ export default function ScrapbookAccessPage({
                   <Image
                     data-page-image
                     aria-hidden
-                    className="absolute translate-x-1/4 -right-1 -top-10 z-10 h-auto"
-                    src="/bow.png"
+                    className="absolute translate-x-1/4 -right-1 -top-10 z-10 w-[90px] h-auto"
+                    src={bow}
                     alt=""
-                    width={90}
-                    height={82}
+                    sizes="90px"
                   />
                   <h2 className="text-xl lg:text-2xl">Welcome to Loci</h2>
                   <h3 className="font-light text-center">

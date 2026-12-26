@@ -3,6 +3,7 @@
 import { type ReactNode, useRef, useState } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { SavedMemory } from "@/lib/memory";
+import { useSaveMemory } from "../../hooks/use-memories";
 import MemoryDetails from "./memory-details";
 import MemoryForm from "./memory-form";
 
@@ -22,12 +23,14 @@ type MapModalProps = {
 
 export default function MapModal(props: MapModalProps) {
   const { apiKey, memory, open, onOpenChange } = props;
-  const [isEditing, setIsEditing] = useState(false);
+  const [editing, setEditing] = useState<SavedMemory | null>(null);
+  const save = useSaveMemory();
   const restoreEditFocus = useRef(false);
 
   function returnToView() {
     restoreEditFocus.current = true;
-    setIsEditing(false);
+    save.reset();
+    setEditing(null);
   }
 
   function closeModal() {
@@ -41,16 +44,21 @@ export default function MapModal(props: MapModalProps) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!save.isPending) onOpenChange(next);
+      }}
+    >
       {props.variant === "create" && props.trigger}
       <DialogContent
         keepMounted={props.variant === "create"}
         className="flex max-h-[calc(100vh-2rem)] min-h-0 flex-col md:max-w-2xl!"
       >
-        {memory && (!props.editMode || !isEditing) ? (
+        {memory && (!props.editMode || !editing) ? (
           <MemoryDetails
             memory={memory}
-            onEdit={props.editMode ? () => setIsEditing(true) : undefined}
+            onEdit={props.editMode ? () => setEditing(memory) : undefined}
             onDeleted={closeModal}
             editButtonRef={(button) => {
               if (button && restoreEditFocus.current) {
@@ -62,7 +70,8 @@ export default function MapModal(props: MapModalProps) {
         ) : (
           <MemoryForm
             apiKey={apiKey}
-            memory={memory}
+            memory={editing ?? undefined}
+            save={save}
             onSave={handleSave}
             onCancelEdit={returnToView}
             onDeleted={closeModal}

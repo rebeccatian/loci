@@ -75,7 +75,7 @@ export default function MemoryUploadDropzone({
         errors.add("A photo with that name is already selected.");
         continue;
       }
-      next.push({ id: crypto.randomUUID(), name: file.name, file });
+      next.push({ id: `local:${file.name}`, name: file.name, file });
     }
     if (next.length !== attachments.length) onAttachmentsChange(next);
     setError([...errors].join(" "));

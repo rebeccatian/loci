@@ -51,7 +51,7 @@ export default function GoogleMapDisplay({
     !isInitialLoading && !visibleError && memories.length === 0;
 
   useMemoryMarkers(map, pins, onSelect);
-  useMapCamera(map, pins, selection);
+  useMapCamera(map, pins, selection, collection.locationsPending);
 
   return (
     <section

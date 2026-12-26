@@ -184,7 +184,8 @@ function ForgetAccess({
 
   return (
     <Dialog
-      onOpenChange={() => {
+      onOpenChange={(open, details) => {
+        if (!open && lock.isPending) return details.cancel();
         if (lock.isError) lock.reset();
       }}
     >
@@ -250,6 +251,7 @@ export default function ScrapbookActions({
     <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-4 gap-y-1 bg-[url('/nature.jpg')] bg-cover px-3 py-2">
       {editMode && (
         <PrivacySwitch
+          key={String(isPrivate)}
           slug={slug}
           isPrivate={isPrivate}
           onSaved={() => {
