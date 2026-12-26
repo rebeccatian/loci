@@ -42,7 +42,7 @@ export default function MemoryBrowser({
       <div
         className={`col-start-1 row-start-1 h-fit max-h-full min-w-0 overflow-y-auto ${view === "Map" ? "max-md:invisible" : ""}`}
       >
-        <div className="bg-[url('/blue-plaid.jpg')] bg-cover p-4 pb-8 md:bg-size-[368px_auto]">
+        <div className="bg-[url('/blue-plaid.jpg')] bg-size-[250px_auto] bg-center p-4 pb-8 md:bg-size-[368px_auto]">
           <MemoryTimeline
             collection={collection}
             selectedId={selectedId}

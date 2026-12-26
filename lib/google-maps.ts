@@ -93,12 +93,13 @@ declare global {
 }
 
 export function loadGoogleMaps(apiKey: string) {
-  if (window.google?.maps) {
-    return Promise.resolve();
-  }
-
+  // Google exposes maps before the callback signals that Places and markers are ready.
   if (window.googleMapsScriptLoading) {
     return window.googleMapsScriptLoading;
+  }
+
+  if (window.google?.maps) {
+    return Promise.resolve();
   }
 
   window.googleMapsScriptLoading = new Promise((resolve, reject) => {

@@ -45,9 +45,11 @@
     @apply bg-background text-foreground;
   }
   body:has(> .map-page) {
+    height: 100dvh;
     position: relative;
     isolation: isolate;
-    background: url("/textured-paper.jpg") center / 400px auto repeat;
+    background: var(--background) url("/textured-paper.jpg") center / 400px auto
+      repeat;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
