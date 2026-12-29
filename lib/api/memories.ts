@@ -1,9 +1,10 @@
 import { apiRequest } from "./request";
-import type { MemoryDraft, SavedMemory } from "@/lib/memory";
+import type { Coordinates, MemoryDraft, SavedMemory } from "@/lib/memory";
 
 export type MemoryRecord = {
   id: string;
   place_id: string;
+  coordinates: Coordinates | null;
   memory_date: string;
   description: string;
   created_at: string;
@@ -67,16 +68,48 @@ export const memoriesApi = {
     return response.json();
   },
 
+  async coordinates(slug: string, record: MemoryRecord, signal: AbortSignal) {
+    const response = await request(
+      endpoint(slug, record.id) + "/coordinates",
+      { signal, cache: "no-store" },
+      "Unable to load coordinates.",
+    );
+    const result: Pick<MemoryRecord, "place_id" | "coordinates"> =
+      await response.json();
+    if (result.place_id !== record.place_id) throw new Error("Place changed.");
+    return result.coordinates;
+  },
+
+  async cacheCoordinates(
+    slug: string,
+    record: MemoryRecord,
+    point: Coordinates,
+  ) {
+    await request(
+      endpoint(slug, record.id) + "/coordinates",
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ place_id: record.place_id, ...point }),
+      },
+      "Unable to cache coordinates.",
+    );
+  },
+
   async save(
     slug: string,
     draft: MemoryDraft,
-    memory?: Pick<SavedMemory, "id" | "updatedAt">,
+    memory?: Pick<SavedMemory, "id" | "updatedAt" | "location">,
   ): Promise<MemoryRecord> {
     if (!draft.location)
       throw new Error("Choose a location from the suggestions.");
     const body = new FormData();
     if (memory) body.append("expected_updated_at", memory.updatedAt);
     body.append("place_id", draft.location.placeId);
+    if (memory?.location?.placeId !== draft.location.placeId) {
+      body.append("coordinates.lat", String(draft.location.lat));
+      body.append("coordinates.lng", String(draft.location.lng));
+    }
     body.append("memory_date", draft.memoryDate);
     body.append("description", draft.description);
     if (draft.attachments) {

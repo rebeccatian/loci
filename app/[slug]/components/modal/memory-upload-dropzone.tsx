@@ -130,7 +130,7 @@ export default function MemoryUploadDropzone({
               )}
               <Button
                 variant="ghost"
-                className="flex p-0 hover:border-0 hover:text-gray-600 font-medium"
+                className="flex px-0 hover:text-gray-600 font-medium"
                 aria-label={`Remove ${photo.name}`}
                 onClick={() => {
                   onAttachmentsChange(

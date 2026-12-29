@@ -11,8 +11,10 @@ export function DialogContent({
   children,
   className,
   keepMounted,
+  showCloseButton = true,
   ...props
-}: Modal.Popup.Props & Pick<Modal.Portal.Props, "keepMounted">) {
+}: Modal.Popup.Props &
+  Pick<Modal.Portal.Props, "keepMounted"> & { showCloseButton?: boolean }) {
   return (
     <Modal.Portal keepMounted={keepMounted}>
       <Modal.Backdrop className="fixed inset-0 z-50 bg-black/30" />
@@ -24,12 +26,14 @@ export function DialogContent({
         {...props}
       >
         {children}
-        <Modal.Close
-          aria-label="Close"
-          className="absolute inset-e-4 top-4 grid size-8 place-items-center"
-        >
-          <XIcon />
-        </Modal.Close>
+        {showCloseButton && (
+          <Modal.Close
+            aria-label="Close"
+            className="absolute inset-e-4 top-4 grid size-8 place-items-center"
+          >
+            <XIcon />
+          </Modal.Close>
+        )}
       </Modal.Popup>
     </Modal.Portal>
   );
@@ -42,10 +46,6 @@ export function DialogTitle({ className, ...props }: Modal.Title.Props) {
       {...props}
     />
   );
-}
-
-export function DialogHeader(props: ComponentProps<"header">) {
-  return <header {...props} />;
 }
 
 export function DialogFooter({

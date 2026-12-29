@@ -29,14 +29,13 @@ export default function RootLayout({
       className={cn(
         "h-full",
         "antialiased",
-        "font-sans",
         outfit.variable,
         playfairDisplayHeading.variable,
       )}
     >
       <body className="flex min-h-dvh flex-col">
-        <header className="flex shrink-0 justify-between gap-2 p-4 bg-amber-50 border-dashed border-b z-10">
-          <Link href="/" className="self-center text-lg">
+        <header className="flex shrink-0 p-4 bg-amber-50 border-dashed border-b z-10">
+          <Link href="/" className="text-lg">
             Loci
           </Link>
         </header>

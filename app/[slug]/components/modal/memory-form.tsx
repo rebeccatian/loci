@@ -3,12 +3,7 @@
 import { type ComponentProps, useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import {
-  DialogClose,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { DialogClose, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import {
   Field,
   FieldGroup,
@@ -19,14 +14,15 @@ import {
 import MemoryUploadDropzone from "./memory-upload-dropzone";
 import DeleteMemoryButton from "./delete-memory-button";
 import PlaceAutocompleteInput from "./places-autocomplete";
-import type { useSaveMemory } from "../../hooks/use-memories";
 import { memoryLimits, type MemoryDraft, type SavedMemory } from "@/lib/memory";
 
 type MemoryFormProps = {
   apiKey: string;
   memory?: SavedMemory;
-  save: ReturnType<typeof useSaveMemory>;
-  onSave: () => void;
+  isSaving: boolean;
+  error: Error | null;
+  onClearError: () => void;
+  onSave: (draft: MemoryDraft) => void;
   onCancelEdit: () => void;
   onDeleted: () => void;
 };
@@ -52,20 +48,20 @@ function createDraft(memory?: SavedMemory): MemoryDraft {
 export default function MemoryForm({
   apiKey,
   memory,
-  save,
+  isSaving,
+  error,
+  onClearError,
   onSave,
   onCancelEdit,
   onDeleted,
 }: MemoryFormProps) {
-  const { mutate, isPending: isSaving, error, reset } = save;
   const dateId = useId();
   const descriptionId = useId();
   const [draft, setDraft] = useState(() => createDraft(memory));
-  const [resetKey, setResetKey] = useState(0);
   const { memoryDate, description, location } = draft;
 
   function updateDraft(patch: Partial<MemoryDraft>) {
-    if (error) reset();
+    if (error) onClearError();
     setDraft((current) => ({ ...current, ...patch }));
   }
 
@@ -73,30 +69,18 @@ export default function MemoryForm({
     event.preventDefault();
     if (!location || isSaving) return;
 
-    mutate(
-      { memory, draft },
-      {
-        onSuccess: () => {
-          if (!memory) {
-            reset();
-            setDraft(createDraft());
-            setResetKey((key) => key + 1);
-          }
-          onSave();
-        },
-      },
-    );
+    onSave(draft);
   };
 
   const saveLabel = memory ? "Save edits" : "Save";
 
   return (
     <>
-      <DialogHeader className="shrink-0">
+      <header className="shrink-0">
         <DialogTitle>
           {memory ? "Edit the entry" : "Create a new memory"}
         </DialogTitle>
-      </DialogHeader>
+      </header>
       <form
         className="flex min-h-0 flex-1 flex-col gap-6"
         onSubmit={handleSubmit}
@@ -106,7 +90,6 @@ export default function MemoryForm({
           className="-ms-1 min-h-0 flex-1 overflow-y-auto px-2 py-1"
         >
           <PlaceAutocompleteInput
-            key={resetKey}
             label="A location, a city, a place"
             apiKey={apiKey}
             value={location}
@@ -119,7 +102,7 @@ export default function MemoryForm({
             <Input
               id={dateId}
               type="date"
-              className="w-auto self-stretch"
+              className="w-auto"
               value={memoryDate}
               onChange={(event) =>
                 updateDraft({ memoryDate: event.currentTarget.value })
@@ -148,7 +131,6 @@ export default function MemoryForm({
             />
           </Field>
           <MemoryUploadDropzone
-            key={`photos-${resetKey}`}
             disabled={isSaving}
             attachments={draft.attachments ?? memory?.attachments ?? []}
             onAttachmentsChange={(attachments) => updateDraft({ attachments })}

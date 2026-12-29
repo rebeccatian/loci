@@ -14,7 +14,7 @@ export const PageLoading = createContext(false);
 function artworkUrls(root: HTMLElement) {
   // Include the paper on body and Tailwind background/border URLs. Avoid
   // walking Google Maps' tile tree or fetching inactive hover styles.
-  const layers = root.querySelectorAll('[class*="url("], [data-page-artwork]');
+  const layers = root.querySelectorAll('[class*="url("]');
   const urls = new Set<string>();
   for (const layer of [document.body, ...layers]) {
     const style = getComputedStyle(layer);
@@ -53,9 +53,8 @@ export default function PageReveal({
   useEffect(() => {
     if (!loading || !ready || !content.current) return;
     let active = true;
-    const images = content.current.querySelectorAll<HTMLImageElement>(
-      "img[data-page-image], img[data-nimg]",
-    );
+    const images =
+      content.current.querySelectorAll<HTMLImageElement>("img[data-nimg]");
     const visible = Array.from(images).filter((image) => {
       const rect = image.getBoundingClientRect();
       return (

@@ -2,8 +2,8 @@
 
 import { type ReactNode, useRef, useState } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import type { SavedMemory } from "@/lib/memory";
-import { useSaveMemory } from "../../hooks/use-memories";
+import type { MemoryDraft, SavedMemory } from "@/lib/memory";
+import { useSaveMemory } from "../../hooks/use-memory-mutations";
 import MemoryDetails from "./memory-details";
 import MemoryForm from "./memory-form";
 
@@ -25,6 +25,7 @@ export default function MapModal(props: MapModalProps) {
   const { apiKey, memory, open, onOpenChange } = props;
   const [editing, setEditing] = useState<SavedMemory | null>(null);
   const save = useSaveMemory();
+  const [formKey, setFormKey] = useState(0);
   const restoreEditFocus = useRef(false);
 
   function returnToView() {
@@ -37,10 +38,22 @@ export default function MapModal(props: MapModalProps) {
     onOpenChange(false);
   }
 
-  function handleSave() {
-    if (props.variant === "create") return closeModal();
-    props.onEdited();
-    returnToView();
+  function handleSave(draft: MemoryDraft) {
+    save.mutate(
+      { memory: editing ?? undefined, draft },
+      {
+        onSuccess: () => {
+          if (props.variant === "create") {
+            save.reset();
+            setFormKey((key) => key + 1);
+            closeModal();
+          } else {
+            props.onEdited();
+            returnToView();
+          }
+        },
+      },
+    );
   }
 
   return (
@@ -53,7 +66,7 @@ export default function MapModal(props: MapModalProps) {
       {props.variant === "create" && props.trigger}
       <DialogContent
         keepMounted={props.variant === "create"}
-        className="flex max-h-[calc(100vh-2rem)] min-h-0 flex-col md:max-w-2xl!"
+        className="flex max-h-[calc(100vh-2rem)] min-h-0 flex-col md:max-w-2xl"
       >
         {memory && (!props.editMode || !editing) ? (
           <MemoryDetails
@@ -71,7 +84,10 @@ export default function MapModal(props: MapModalProps) {
           <MemoryForm
             apiKey={apiKey}
             memory={editing ?? undefined}
-            save={save}
+            key={formKey}
+            isSaving={save.isPending}
+            error={save.error}
+            onClearError={save.reset}
             onSave={handleSave}
             onCancelEdit={returnToView}
             onDeleted={closeModal}

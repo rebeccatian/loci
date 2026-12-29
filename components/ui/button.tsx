@@ -3,14 +3,14 @@ import { cn } from "@/lib/utils";
 
 const variants = {
   default: "bg-primary text-primary-foreground",
-  outline: "border border-current hover:bg-muted",
-  ghost: "hover:border",
+  outline: "border hover:bg-muted",
+  ghost: "",
+  text: "justify-start px-0 text-foreground underline-offset-4 hover:underline",
   link: "text-primary underline underline-offset-4",
 };
 
 const sizes = {
   default: "min-h-10 px-4",
-  "icon-xs": "size-7",
   "icon-lg": "size-14",
 };
 
@@ -31,8 +31,8 @@ export function Button({
       type={type}
       className={cn(
         "inline-flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-wide disabled:opacity-50",
-        variants[variant],
         sizes[size],
+        variants[variant],
         className,
       )}
       {...props}

@@ -104,3 +104,18 @@ def delete_photo_files(sender, instance, **kwargs):
             using=kwargs["using"],
             robust=True,
         )
+
+
+class PlaceCoordinates(models.Model):
+    scrapbook = models.ForeignKey("scrapbooks.Scrapbook", on_delete=models.CASCADE)
+    place_id = models.TextField()
+    lat = models.FloatField()
+    lng = models.FloatField()
+    cached_at = models.DateTimeField(auto_now=True, db_index=True)
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(
+                fields=("scrapbook", "place_id"), name="unique_scrapbook_place"
+            ),
+        )
