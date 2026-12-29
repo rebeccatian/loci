@@ -1,16 +1,20 @@
 from functools import cached_property
 
 from django.http import FileResponse, HttpResponseForbidden, HttpResponseNotFound
+from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_safe
 from rest_framework import generics, mixins
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from scrapbooks.access import can_view, get_accessible_scrapbook
 from scrapbooks.models import Scrapbook
 
-from .models import Photo
+from .coordinates import CoordinatesSerializer, cutoff, store_coordinates
+from .models import Photo, PlaceCoordinates
 from .serializers import MemorySerializer
 
 
@@ -85,3 +89,34 @@ def memory_photo(request, slug, memory_id, photo_id, variant):
     )
     response["Cross-Origin-Resource-Policy"] = "same-origin"
     return response
+
+
+@method_decorator(csrf_protect, name="dispatch")
+@method_decorator(never_cache, name="dispatch")
+class MemoryCoordinatesView(ScrapbookMemoryMixin, APIView):
+    def get(self, request, slug, id):
+        memory = get_object_or_404(self.scrapbook.memories, pk=id)
+        coordinates = (
+            PlaceCoordinates.objects.filter(
+                scrapbook=self.scrapbook,
+                place_id=memory.place_id,
+                cached_at__gt=cutoff(),
+            )
+            .values("lat", "lng")
+            .first()
+        )
+        return Response({"place_id": memory.place_id, "coordinates": coordinates})
+
+    def put(self, request, slug, id):
+        memory = get_object_or_404(
+            self.scrapbook.memories, pk=id, place_id=request.data.get("place_id")
+        )
+        serializer = CoordinatesSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if not PlaceCoordinates.objects.filter(
+            scrapbook=self.scrapbook, place_id=memory.place_id, cached_at__gt=cutoff()
+        ).exists():
+            store_coordinates(
+                self.scrapbook, memory.place_id, serializer.validated_data
+            )
+        return Response(status=204)

@@ -14,11 +14,14 @@ export type SavedPhoto = {
 export type EditableAttachment =
   SavedPhoto | { id: string; name: string; file: File };
 
-export type MemoryLocation = {
-  label: string;
-  placeId: string;
+export type Coordinates = {
   lat: number;
   lng: number;
+};
+
+export type MemoryLocation = Coordinates & {
+  label: string;
+  placeId: string;
 };
 
 export type MemoryDraft = {
@@ -32,7 +35,7 @@ export type MemoryDraft = {
 export type SavedMemory = Omit<MemoryDraft, "attachments"> & {
   attachments: SavedPhoto[];
   id: string;
-  place: string;
+  place: string | null;
   createdAt: string;
   updatedAt: string;
 };

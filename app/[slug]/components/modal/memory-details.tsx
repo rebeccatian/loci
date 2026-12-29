@@ -1,6 +1,6 @@
 import type { Ref } from "react";
 import { Button } from "@/components/ui/button";
-import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DialogTitle } from "@/components/ui/dialog";
 import type { SavedMemory } from "@/lib/memory";
 import MemoryImageGrid from "./memory-image-grid";
 import DeleteMemoryButton from "./delete-memory-button";
@@ -20,9 +20,11 @@ export default function MemoryDetails({
 }: MemoryDetailsProps) {
   return (
     <>
-      <DialogHeader className="flex w-full shrink-0 flex-col items-start justify-between gap-4 pe-12 sm:flex-row">
+      <header className="flex w-full shrink-0 flex-col items-start justify-between gap-4 pe-12 sm:flex-row">
         <div className="min-w-0">
-          <DialogTitle className="wrap-break-word">{memory.place}</DialogTitle>
+          <DialogTitle className="wrap-break-word">
+            {memory.place ?? "Memory"}
+          </DialogTitle>
           <time dateTime={memory.memoryDate}>{memory.memoryDate}</time>
         </div>
         {onEdit && (
@@ -33,7 +35,7 @@ export default function MemoryDetails({
             <DeleteMemoryButton memory={memory} onDeleted={onDeleted} />
           </div>
         )}
-      </DialogHeader>
+      </header>
       <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pe-2">
         <div className="space-y-2">
           <p className="text-xs font-semibold uppercase">Description</p>

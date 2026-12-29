@@ -1,17 +1,17 @@
 "use client";
 
-import type { ReactElement } from "react";
+import type { ReactNode } from "react";
 
 type SwitchButtonProps = {
   checked: boolean;
   accessibleLabel: string;
-  labels: ReactElement[] | string[];
+  children?: ReactNode;
   onChange: (checked: boolean) => void;
 };
 
 export default function SwitchButton({
   accessibleLabel,
-  labels,
+  children,
   checked,
   onChange,
 }: SwitchButtonProps) {
@@ -29,7 +29,7 @@ export default function SwitchButton({
         className="text-xs font-semibold uppercase tracking-wide"
         aria-hidden="true"
       >
-        {checked ? labels[1] : labels[0]}
+        {children ?? accessibleLabel}
       </span>
     </button>
   );

@@ -2,24 +2,20 @@
 
 import { useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import {
-  useMutation,
-  useQueries,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { memoriesApi, type MemoryRecord } from "@/lib/api/memories";
-import { resolvePlace } from "@/lib/google-maps";
-import type { MemoryDraft, SavedMemory } from "@/lib/memory";
+import { resolveAddress, resolveCoordinates } from "@/lib/google-maps";
+import type { Coordinates, SavedMemory } from "@/lib/memory";
 
-const memoryKey = (slug: string) => ["scrapbooks", slug, "memories"] as const;
-const placeKey = (placeId: string) => ["place", placeId] as const;
+export const memoryKey = (slug: string) =>
+  ["scrapbooks", slug, "memories"] as const;
+export const addressKey = (placeId: string) => ["address", placeId] as const;
 
 function accessDenied(error: Error | null) {
   return error && "status" in error && error.status === 403;
 }
 
-export function useMemories(apiKey: string) {
+export function useMemories(apiKey: string, editMode: boolean) {
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
   const { data, isPending, error } = useQuery({
@@ -34,41 +30,49 @@ export function useMemories(apiKey: string) {
   }, [error, router]);
 
   const records = accessDenied(error) ? [] : (data ?? []);
-  const placeIds = [...new Set(records.map((record) => record.place_id))];
-  const { memories, locationsPending } = useQueries({
-    queries: placeIds.map((id) => ({
-      queryKey: placeKey(id),
-      queryFn: () => resolvePlace(apiKey, id),
-      staleTime: 60 * 60 * 1000,
+  const places = new Map(records.map((record) => [record.place_id, record]));
+  const missing = [...places.values()].filter((record) => !record.coordinates);
+  const points = useQueries({
+    queries: missing.map((record) => ({
+      queryKey: ["coordinates", slug, record.place_id],
+      queryFn: async ({ signal }: { signal: AbortSignal }) => {
+        const cached = await memoriesApi.coordinates(slug, record, signal);
+        if (cached) return cached;
+        const point = await resolveCoordinates(apiKey, record.place_id);
+        if (editMode && !signal.aborted)
+          void memoriesApi
+            .cacheCoordinates(slug, record, point)
+            .catch(() => {});
+        return point;
+      },
       retry: false,
+      staleTime: 60 * 60 * 1000,
     })),
-    combine: (places) => {
-      const byId = new Map(placeIds.map((id, index) => [id, places[index]]));
-      const memories: SavedMemory[] = records.map((record) => {
-        const place = byId.get(record.place_id);
-        const fallback = place?.isError
-          ? "Location unavailable"
-          : "Loading location…";
-        return {
-          id: record.id,
-          attachments: record.photos.map((photo) => ({
-            id: photo.id,
-            name: photo.original_filename,
-            imageUrl: photo.image_url,
-            thumbnailUrl: photo.thumbnail_url,
-          })),
-          memoryDate: record.memory_date,
-          description: record.description,
-          createdAt: record.created_at,
-          updatedAt: record.updated_at,
-          location: place?.data ?? null,
-          place: place?.data?.label ?? fallback,
-        };
+  });
+  const byId = new Map(
+    missing.map((record, index) => [record.place_id, points[index]]),
+  );
+  const locationsPending = points.some((point) => point.isPending);
+  const ids = [...places.keys()];
+  const memories = useQueries({
+    queries: ids.map((id) => ({
+      queryKey: addressKey(id),
+      queryFn: () => resolveAddress(apiKey, id),
+      retry: false,
+      staleTime: Infinity,
+    })),
+    combine: (addresses) => {
+      const labels = new Map(ids.map((id, index) => [id, addresses[index]]));
+      return records.map((record) => {
+        const point = byId.get(record.place_id);
+        const address = labels.get(record.place_id);
+        return toSavedMemory(
+          record,
+          record.coordinates ?? point?.data,
+          address?.data,
+          address?.isError || point?.isError,
+        );
       });
-      return {
-        memories,
-        locationsPending: places.some((place) => place.isPending),
-      };
     },
   });
 
@@ -77,49 +81,31 @@ export function useMemories(apiKey: string) {
 
 export type MemoryList = ReturnType<typeof useMemories>;
 
-function useCollection() {
-  const { slug } = useParams<{ slug: string }>();
-  const client = useQueryClient();
-  const queryKey = memoryKey(slug);
-
-  async function update(change: (items: MemoryRecord[]) => MemoryRecord[]) {
-    await client.cancelQueries({ queryKey });
-    if (!client.getQueryData(queryKey)) {
-      await client.invalidateQueries({ queryKey });
-      return;
-    }
-    client.setQueryData<MemoryRecord[]>(
-      queryKey,
-      (items) => items && change(items),
-    );
-  }
-
-  return { slug, client, update };
-}
-
-export function useSaveMemory() {
-  const { slug, client, update } = useCollection();
-  return useMutation({
-    gcTime: 0,
-    mutationFn: ({ id, draft }: { id?: string; draft: MemoryDraft }) =>
-      memoriesApi.save(slug, draft, id),
-    onSuccess: (saved, { draft }) => {
-      // Autocomplete already fetched this place. Reuse it for the new pin.
-      if (draft.location)
-        client.setQueryData(placeKey(saved.place_id), draft.location);
-      return update((items) => [
-        saved,
-        ...items.filter((item) => item.id !== saved.id),
-      ]);
-    },
-  });
-}
-
-export function useDeleteMemory() {
-  const { slug, update } = useCollection();
-  return useMutation({
-    mutationFn: (id: string) => memoriesApi.delete(slug, id),
-    onSuccess: (_, id) =>
-      update((items) => items.filter((item) => item.id !== id)),
-  });
+function toSavedMemory(
+  record: MemoryRecord,
+  point?: Coordinates,
+  address?: string | null,
+  failed = false,
+): SavedMemory {
+  return {
+    id: record.id,
+    attachments: record.photos.map((photo) => ({
+      id: photo.id,
+      name: photo.original_filename,
+      imageUrl: photo.image_url,
+      thumbnailUrl: photo.thumbnail_url,
+    })),
+    memoryDate: record.memory_date,
+    description: record.description,
+    createdAt: record.created_at,
+    updatedAt: record.updated_at,
+    location: point
+      ? {
+          ...point,
+          placeId: record.place_id,
+          label: address || `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`,
+        }
+      : null,
+    place: address || (failed ? "Location unavailable" : null),
+  };
 }

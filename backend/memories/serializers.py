@@ -4,6 +4,7 @@ from django.urls import reverse
 from rest_framework import serializers
 from rest_framework.exceptions import APIException, NotFound
 
+from .coordinates import CoordinatesSerializer, cached_coordinates, store_coordinates
 from .models import Memory, Photo
 
 
@@ -50,6 +51,11 @@ class PhotoOrderField(serializers.JSONField):
         return super().get_value(data)
 
 
+class MemoryConflict(APIException):
+    status_code = 409
+    default_detail = "This entry changed elsewhere."
+
+
 class PhotoStorageError(APIException):
     status_code = 503
     default_detail = "Unable to store these photos. Please try again."
@@ -86,6 +92,9 @@ def arrange_photos(existing, uploads, order):
 
 
 class MemorySerializer(serializers.ModelSerializer):
+    coordinates = CoordinatesSerializer(required=False)
+
+    expected_updated_at = serializers.DateTimeField(required=False, write_only=True)
     photos = PhotoListField(
         child=serializers.FileField(),
         required=False,
@@ -103,14 +112,24 @@ class MemorySerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "place_id",
+            "coordinates",
             "memory_date",
             "description",
             "created_at",
             "updated_at",
+            "expected_updated_at",
             "photos",
             "photo_order",
         )
         read_only_fields = ("id", "created_at", "updated_at")
+
+    def to_representation(self, instance):
+        if "coordinates" not in self.context:
+            self.context["coordinates"] = cached_coordinates(instance.scrapbook)
+        return {
+            **super().to_representation(instance),
+            "coordinates": self.context["coordinates"].get(instance.place_id),
+        }
 
     def validate(self, attrs):
         files = attrs.get("photos", [])
@@ -137,6 +156,8 @@ class MemorySerializer(serializers.ModelSerializer):
         return self._save_memory(instance, validated_data)
 
     def _save_memory(self, instance, data):
+        coordinates = data.pop("coordinates", None)
+        expected = data.pop("expected_updated_at", None)
         uploads = data.pop("photos", [])
         order = data.pop("photo_order", None)
         saved_uploads = []
@@ -152,8 +173,14 @@ class MemorySerializer(serializers.ModelSerializer):
                         )
                     except Memory.DoesNotExist as exc:
                         raise NotFound() from exc
+                    if expected is not None and memory.updated_at != expected:
+                        raise MemoryConflict()
                     memory = super().update(memory, data)
 
+                if coordinates and (
+                    instance is None or instance.place_id != memory.place_id
+                ):
+                    store_coordinates(memory.scrapbook, memory.place_id, coordinates)
                 if uploads or order is not None:
                     self._sync_photos(memory, uploads, order, saved_uploads)
                 return memory

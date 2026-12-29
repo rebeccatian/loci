@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChangeEvent, ComponentProps } from "react";
+import type { ComponentProps } from "react";
 import {
   Field,
   FieldDescription,
@@ -11,7 +11,7 @@ import {
 
 type FieldInputProps = Pick<
   ComponentProps<typeof Input>,
-  "id" | "value" | "placeholder" | "required"
+  "id" | "value" | "placeholder" | "maxLength"
 > & {
   onChange: (value: string) => void;
   label?: string;
@@ -21,20 +21,17 @@ type FieldInputProps = Pick<
 };
 
 const FieldInput = ({
-  value,
   onChange,
   id,
   label,
   description,
-  placeholder,
-  required,
   isInvalid,
   errorMessage,
+  ...props
 }: FieldInputProps) => {
-  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const newValue = e.target.value;
-    onChange(newValue);
-  };
+  const hint = isInvalid ? errorMessage : description;
+  const Hint = isInvalid ? FieldError : FieldDescription;
+  const hintId = id && hint ? `${id}-hint` : undefined;
 
   return (
     <Field>
@@ -42,20 +39,12 @@ const FieldInput = ({
       <Input
         autoComplete="off"
         aria-invalid={isInvalid}
-        aria-describedby={
-          id && (description || errorMessage) ? `${id}-hint` : undefined
-        }
+        aria-describedby={hintId}
         id={id}
-        value={value}
-        placeholder={placeholder}
-        required={required}
-        onChange={handleChange}
+        onChange={(event) => onChange(event.currentTarget.value)}
+        {...props}
       />
-      {isInvalid ? (
-        <FieldError id={`${id}-hint`}>{errorMessage}</FieldError>
-      ) : (
-        <FieldDescription id={`${id}-hint`}>{description}</FieldDescription>
-      )}
+      {hint && <Hint id={hintId}>{hint}</Hint>}
     </Field>
   );
 };

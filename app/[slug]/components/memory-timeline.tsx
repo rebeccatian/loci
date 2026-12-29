@@ -51,7 +51,7 @@ export default function MemoryTimeline({
     );
 
   return (
-    <ol aria-label="Entries" className="space-y-3 p-1 h-fit">
+    <ol aria-label="Entries" className="space-y-3 p-1">
       {entries.map(
         ({ id, place, memoryDate, description, attachments }, index) => (
           <li key={id}>
@@ -60,7 +60,7 @@ export default function MemoryTimeline({
               <div className="pt-5 pb-3">
                 <Card
                   className="relative w-fit border-0 shadow-sm uppercase"
-                  contentClassName="bg-amber-50 p-3"
+                  contentClassName="p-3"
                 >
                   <Tape />
                   <h2 className="text-sm">
@@ -79,7 +79,6 @@ export default function MemoryTimeline({
               <span className="flex items-center gap-2 border border-dashed p-3">
                 {attachments[0] && (
                   <Image
-                    data-page-image
                     src={attachments[0].thumbnailUrl}
                     width={56}
                     height={56}
@@ -89,7 +88,7 @@ export default function MemoryTimeline({
                   />
                 )}
                 <span className="min-w-0">
-                  <span className="block truncate">{place}</span>
+                  {place && <span className="block truncate">{place}</span>}
                   {description && (
                     <span className="block truncate text-sm text-muted-foreground">
                       {description}

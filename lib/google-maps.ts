@@ -151,21 +151,43 @@ export async function loadPlacesLibrary(apiKey: string) {
   );
 }
 
-export async function resolvePlace(
-  apiKey: string,
-  placeId: string,
-): Promise<MemoryLocation> {
+async function savedPlace(apiKey: string, placeId: string) {
   if (!apiKey) throw new Error("Google Maps API key is missing.");
   const { Place } = await loadPlacesLibrary(apiKey);
-  const place = new Place({ id: placeId });
-  await place.fetchFields({ fields: ["formattedAddress", "location"] });
+  return new Place({ id: placeId });
+}
+
+export async function resolveCoordinates(apiKey: string, placeId: string) {
+  const place = await savedPlace(apiKey, placeId);
+  await place.fetchFields({ fields: ["location"] });
+  return coordinates(place);
+}
+
+export async function resolveAddress(apiKey: string, placeId: string) {
+  const place = await savedPlace(apiKey, placeId);
+  await place.fetchFields({ fields: ["formattedAddress"] });
+  return place.formattedAddress || null;
+}
+
+function coordinates(place: GooglePlace) {
   if (!place.location) throw new Error("Place has no coordinates.");
-  const lat = place.location.lat();
-  const lng = place.location.lng();
+  return { lat: place.location.lat(), lng: place.location.lng() };
+}
+
+export async function readPlace(
+  place: GooglePlace,
+  placeId: string,
+  fallback?: string,
+): Promise<MemoryLocation> {
+  await place.fetchFields({ fields: ["formattedAddress", "location"] });
+  const { lat, lng } = coordinates(place);
   return {
     placeId,
     lat,
     lng,
-    label: place.formattedAddress || `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
+    label:
+      place.formattedAddress ||
+      fallback ||
+      `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
   };
 }

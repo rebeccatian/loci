@@ -4,6 +4,7 @@ import {
   type GoogleAutocompleteSessionToken,
   type GooglePlacePrediction,
   loadPlacesLibrary,
+  readPlace,
 } from "@/lib/google-maps";
 
 import type { MemoryLocation } from "@/lib/memory";
@@ -149,21 +150,17 @@ export function usePlaceAutocomplete({
     onChange(null);
 
     try {
-      const place = prediction.toPlace();
-      await place.fetchFields({ fields: ["formattedAddress", "location"] });
+      const location = await readPlace(
+        prediction.toPlace(),
+        prediction.placeId,
+        predictionLabel(prediction),
+      );
       if (version !== selectionVersion.current) return;
-      if (!place.location) throw new Error("Place has no coordinates");
 
-      const label = place.formattedAddress || predictionLabel(prediction);
-      const location = { lat: place.location.lat(), lng: place.location.lng() };
-      setInput(label);
+      setInput(location.label);
       setRequest(idle);
-      lastSelection.current = {
-        label,
-        placeId: prediction.placeId,
-        ...location,
-      };
-      onChange(lastSelection.current);
+      lastSelection.current = location;
+      onChange(location);
     } catch {
       if (version === selectionVersion.current)
         setRequest({ status: "place-error" });
